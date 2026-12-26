@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>今天选什么</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="header"><div class="brand"><span class="brand-icon">✳</span> 生活小决定</div><span class="header-note">把选择交给一点运气</span></header>
+    <section class="intro"><p class="eyebrow">A LITTLE HELP FOR TODAY</p><h1>今天选什么<span>？</span></h1><p>纠结的时候，就让随机帮你做决定。</p></section>
+    <div class="tabs" role="tablist" aria-label="选择类型">
+      <button class="tab active" role="tab" aria-selected="true" aria-controls="main-panel" id="tab-food" data-type="food">🍜 <span>吃什么</span></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="main-panel" id="tab-outfit" data-type="outfit">👕 <span>穿什么</span></button>
+    </div>
+    <section id="main-panel" role="tabpanel" aria-labelledby="tab-food" class="layout">
+      <div class="draw-card card">
+        <div class="card-top"><span class="section-label" id="draw-label">今天吃点什么</span><span class="sparkle">✦</span></div>
+        <div class="result-wrap"><p class="result-hint" id="result-hint">准备好了吗？</p><div class="result" id="result" aria-live="polite">下一顿吃什么</div><p class="result-sub" id="result-sub">按下按钮，让好运来决定</p></div>
+        <button class="draw-button" id="draw-button">帮我选一个 <span>↗</span></button><p class="draw-foot">随便选，也可以很期待 ✨</p>
+      </div>
+      <div class="side">
+        <section class="card options-card"><div class="section-heading"><div><p class="eyebrow">YOUR LIST</p><h2 id="list-title">美食清单 <span id="count"></span></h2></div><button class="text-button" id="reset-button">恢复默认</button></div>
+          <form id="add-form" class="add-form"><label class="sr-only" for="new-option">添加选项</label><input id="new-option" maxlength="200" autocomplete="off" placeholder="添加想吃的，比如：寿司"><button type="submit" aria-label="添加选项">＋</button></form>
+          <p class="form-hint" id="form-hint">把想吃的都放进清单里</p><ul id="options-list" class="options-list"></ul><p class="empty" id="empty" hidden>清单还是空的，先添加一个选项吧。</p>
+        </section>
+        <section class="card history-card"><div class="section-heading"><div><p class="eyebrow">RECENT PICKS</p><h2>最近的选择</h2></div><span class="history-limit">最近 5 条</span></div><ol id="history-list" class="history-list"></ol><p class="empty" id="history-empty">还没有记录，试试你的手气吧。</p></section>
+      </div>
+    </section>
+    <footer>生活不用每件事都有答案 <span>✳</span> 随心一点</footer>
+  </main>
+</body>
+</html>
