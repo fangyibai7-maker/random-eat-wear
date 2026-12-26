@@ -10,6 +10,12 @@ const outfitDefaults = [
   ['黑色西装外套','外套',3], ['阔腿裤','裤子/裙子',2], ['小白鞋','鞋子',2], ['托特包','包',1]
 ];
 const key = 'random-eat-wear-v2', oldKey = 'random-eat-wear-v1';
+// 存储可用性只在启动时探测一次：iPhone 应用内浏览器 / file:// 环境下
+// localStorage 可能完全不可用或配额极小，之后的操作按此标志走内存模式，
+// 不再每点一次就弹一次错误。
+let storageAvailable = true, storageNoticeShown = false;
+try { localStorage.setItem('__random-eat-wear-probe__', '1'); localStorage.removeItem('__random-eat-wear-probe__'); }
+catch (_) { storageAvailable = false; }
 const foodWeather = name => ({cold: /日料|轻食|冰/.test(name), hot: /火锅|烤肉|麻辣烫|披萨|咖喱/.test(name)});
 const clothingWeather = (name, category) => ({rainSafe: !/白鞋|帆布|卡其风衣/.test(name), waterproof: /大黄靴/.test(name), slipResistant: /大黄靴/.test(name), lightDirty: /白鞋|卡其风衣|白色双肩包/.test(name)});
 const foodItems = () => foodDefaults.map(name => ({name, image: '', weather: foodWeather(name)}));
@@ -39,6 +45,7 @@ function migrate(old) {
 }
 let state = freshState(), storageError = '';
 try {
+  if (!storageAvailable) throw new Error('storage unavailable');
   const saved = localStorage.getItem(key), old = localStorage.getItem(oldKey);
   if (saved) {
     const parsed = JSON.parse(saved);
@@ -48,7 +55,12 @@ try {
     state = migrate(JSON.parse(old));
     try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) { storageError = '存储已满或不可用，迁移结果尚未保存；原数据仍保留。'; }
   }
-} catch (_) { storageError = '读取本地数据失败，本次显示默认清单；原数据未删除。'; }
+} catch (_) {
+  // 存储完全不可用时用默认清单以内存模式运行，不要反复报错；
+  // 读取损坏时同样显示默认清单，原数据未删除。
+  if (!storageAvailable) storageError = '本环境无法保存，改动仅在本次打开内有效。';
+  else storageError = '读取本地数据失败，本次显示默认清单；原数据未删除。';
+}
 // 旧数据仅补充缺失字段，保留用户内容、图片和历史。
 for (const item of state.food.options) item.weather = {...foodWeather(item.name), ...item.weather};
 for (const item of state.outfit.options) item.weather = {...clothingWeather(item.name, item.category), ...item.weather};
@@ -57,12 +69,34 @@ let type = 'food', rolling = false, currentFood = null, currentOutfit = null, te
 const $ = id => document.getElementById(id);
 const result = $('result');
 function notice(message) { $('notice').textContent = message; }
-// 先写入再替换内存状态，避免容量不足时界面误报保存成功。
-function commit(next) {
-  try { localStorage.setItem(key, JSON.stringify(next)); state = next; notice(''); return true; }
-  catch (_) { notice('图片太大或存储已满/不可用，请换更小的图片或删除旧图片后重试。'); return false; }
+// 存储不可用的提示只显示一次：之后的操作都在内存里正常进行。
+function storageNoticeOnce() {
+  if (storageNoticeShown) return;
+  storageNoticeShown = true;
+  notice('本环境无法保存，改动仅在本次打开内有效。');
 }
-function update(fn) { const next = JSON.parse(JSON.stringify(state)); fn(next); return commit(next); }
+// 先写入再替换内存状态，避免容量不足时界面误报保存成功。
+// 图片那条文案只属于图片上传：其他操作失败时用调用方给的准确文案，
+// 不要把“图片太大”扣到删除、添加等操作头上。
+function commit(next, errorMessage) {
+  if (!storageAvailable) { state = next; storageNoticeOnce(); return true; }
+  try { localStorage.setItem(key, JSON.stringify(next)); state = next; notice(''); return true; }
+  catch (_) { notice(errorMessage || '保存失败：存储已满或不可用，请稍后重试。'); return false; }
+}
+function update(fn, errorMessage) { const next = JSON.parse(JSON.stringify(state)); fn(next); return commit(next, errorMessage); }
+// 删除是释放空间的操作，不应因“存储已满”而失败：先在内存和界面上删掉，
+// 再尽力保存；保存失败也不把已删的条目恢复回来，只给出准确的提示。
+function deleteOption(index, name) {
+  state[type].options.splice(index, 1);
+  render();
+  if (!storageAvailable) {
+    if (storageNoticeShown) notice(`已删除 ${name}。`);
+    else { storageNoticeShown = true; notice(`已删除 ${name}。本环境无法保存，刷新后可能恢复。`); }
+    return;
+  }
+  try { localStorage.setItem(key, JSON.stringify(state)); notice(`已删除 ${name}。`); }
+  catch (_) { notice(`已删除 ${name}，但保存失败：存储已满或不可用，刷新后可能恢复。`); }
+}
 function pick(items) { return items[Math.floor(Math.random() * items.length)]; }
 function imageElement(src, alt) { const img = document.createElement('img'); img.src = src; img.alt = alt; img.className = 'food-image'; return img; }
 // 自动和手动天气都使用此判断；缺失的观测值不作推测。
@@ -162,8 +196,8 @@ function render() {
       const doDelete = () => {
         if (deleteDone) return;
         deleteDone = true;
-        if (update(s => s[type].options.splice(index, 1))) { render(); notice(`已删除 ${item.name}。`); }
-        else deleteDone = false;
+        // 删除先改内存再保存：保存失败也不回滚，文案见 deleteOption。
+        deleteOption(index, item.name);
       };
       del.addEventListener('click', doDelete);
       li.append(del, content); list.append(li);
@@ -257,16 +291,24 @@ function render() {
 function closeSwipes() { document.querySelectorAll('.swipe-row.open').forEach(row => { row.classList.remove('open'); row.querySelector('.delete-button').tabIndex = -1; }); }
 document.addEventListener('pointerdown', e => { if (e.target.closest('.delete-button')) return; if (!e.target.closest('.swipe-row.open')) closeSwipes(); });
 // FileReader 读取后使用画布缩放，任何读取、解码或存储失败都保留原图。
+// 压缩目标：最长边 480px、JPEG 0.65；压缩后仍超过约 350KB 时再压到
+// 320px、0.5，仍超限就拦截不保存（手机上 localStorage 配额很小，
+// 大图一存就满，连删除都会被连累）。图片文案只属于这里。
 function uploadImage(file, index, item) {
   if (!file.type.startsWith('image/')) { notice('请选择图片文件。'); return; }
   const reader = new FileReader(); reader.onerror = () => notice('图片读取失败，请重试。');
   reader.onload = () => { const image = new Image(); image.onerror = () => notice('图片无法解码，请换一张图片。'); image.onload = () => {
     try {
-      const scale = Math.min(1, 800 / Math.max(image.width, image.height)); const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.width * scale)); canvas.height = Math.max(1, Math.round(image.height * scale));
-      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL('image/jpeg', 0.8);
+      const compress = (maxSide, quality) => {
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height)); const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.width * scale)); canvas.height = Math.max(1, Math.round(image.height * scale));
+        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', quality);
+      };
+      let data = compress(480, 0.65);
+      if (Math.floor(data.length * 3 / 4) > 350 * 1024) data = compress(320, 0.5);
+      if (Math.floor(data.length * 3 / 4) > 350 * 1024) { notice('图片压缩后仍然超过约 350KB，请换更小的图片。'); return; }
       if (state.food.options[index] !== item) { notice('清单已变化，请重新选择图片。'); return; }
-      if (update(s => { s.food.options[index].image = data; })) { if (currentFood && currentFood.name === item.name) currentFood.image = data; render(); renderResult(); }
+      if (update(s => { s.food.options[index].image = data; }, '图片太大或存储已满/不可用，请换更小的图片或删除旧图片后重试。')) { if (currentFood && currentFood.name === item.name) currentFood.image = data; render(); renderResult(); }
     } catch (_) { notice('图片处理失败，请换一张图片。'); }
   }; image.src = reader.result; }; reader.readAsDataURL(file);
 }
@@ -301,4 +343,4 @@ function getWeather() {
     $('weather-status').textContent = `今天的气温：${temperature}°C（Open-Meteo）`; renderResult();
   } catch (_) { if (!weather) fallback(); } }, () => { if (!weather) fallback(); }, {timeout: 10000});
 }
-render(); if (storageError) notice(storageError); getWeather();
+render(); if (storageError) { storageNoticeShown = true; notice(storageError); } getWeather();
