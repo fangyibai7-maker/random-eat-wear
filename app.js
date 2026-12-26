@@ -158,10 +158,72 @@ function render() {
       const del = document.createElement('button'); del.className = 'delete-button'; del.type = 'button'; del.textContent = '删除'; del.tabIndex = -1; del.setAttribute('aria-label', `删除 ${item.name}`); del.addEventListener('click', () => { if (update(s => s[type].options.splice(index, 1))) { render(); notice(`已删除 ${item.name}。`); } });
       li.append(del, content); list.append(li);
       const open = () => { closeSwipes(); li.classList.add('open'); del.tabIndex = 0; };
-      let startX, startY;
-      li.addEventListener('pointerdown', e => { if (e.target.closest('button, input, select, label')) return; startX = e.clientX; startY = e.clientY; });
-      li.addEventListener('pointerup', e => { if (startX === undefined) return; const dx = e.clientX - startX, dy = e.clientY - startY; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) open(); else closeSwipes(); } startX = undefined; });
-      li.addEventListener('pointercancel', () => { startX = undefined; });
+      const closeRow = () => { li.classList.remove('open'); del.tabIndex = -1; };
+      // 左滑删除的手势：真机上一次触摸几乎不会是干净的 pointerdown→pointerup，
+      // 手指稍有上下抖动 iOS Safari 就会接管滚动并发出 pointercancel，旧代码在
+      // pointercancel 里直接丢弃手势，所以行永远滑不开。这里用 pointer 和 touch
+      // 两套事件驱动同一个状态机（iOS 两套都会触发，状态机是幂等的，重复触发无害）：
+      // 移动 10px 后锁定方向，横向锁定后跟手移动内容并阻止页面滚动接管，
+      // 松手/取消时按当前位置吸附开合，而不是丢弃。
+      const SWIPE_WIDTH = 72, OPEN_AT = 36, LOCK_AT = 10;
+      let gesture = null;
+      const pointOf = e => {
+        const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+        return t ? {x: t.clientX, y: t.clientY} : {x: e.clientX, y: e.clientY};
+      };
+      const startGesture = e => {
+        if (gesture || e.target.closest('button, input, select, label')) return;
+        const p = pointOf(e);
+        gesture = {startX: p.x, startY: p.y, locked: null, offset: li.classList.contains('open') ? -SWIPE_WIDTH : 0};
+        if (e.pointerId !== undefined && li.setPointerCapture) { try { li.setPointerCapture(e.pointerId); } catch (_) {} }
+      };
+      const moveGesture = e => {
+        if (!gesture) return;
+        const p = pointOf(e), dx = p.x - gesture.startX, dy = p.y - gesture.startY;
+        if (!gesture.locked) {
+          if (Math.abs(dx) > LOCK_AT && Math.abs(dx) > Math.abs(dy)) gesture.locked = 'x';
+          else if (Math.abs(dy) > LOCK_AT && Math.abs(dy) > Math.abs(dx)) { gesture.locked = 'y'; return; }
+          else return;
+        }
+        if (gesture.locked !== 'x') return;
+        if (e.cancelable) e.preventDefault();
+        gesture.offset = Math.max(-SWIPE_WIDTH, Math.min(0, (li.classList.contains('open') ? -SWIPE_WIDTH : 0) + dx));
+        content.style.transition = 'none';
+        content.style.transform = `translateX(${gesture.offset}px)`;
+      };
+      const settle = (displacement) => {
+        content.style.transition = '';
+        content.style.transform = '';
+        if (displacement <= -OPEN_AT) open(); else closeSwipes();
+      };
+      const endGesture = e => {
+        if (!gesture) return;
+        const wasLocked = gesture.locked === 'x', offset = gesture.offset;
+        const p = pointOf(e), dx = p.x - gesture.startX, dy = p.y - gesture.startY;
+        gesture = null;
+        if (!wasLocked) {
+          // 没有移动事件（旧的合成事件路径）：沿用原来的整段位移判定。
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) open(); else closeSwipes(); }
+          return;
+        }
+        settle(offset);
+      };
+      const cancelGesture = () => {
+        if (!gesture) return;
+        const wasLocked = gesture.locked === 'x', offset = gesture.offset;
+        gesture = null;
+        if (wasLocked) settle(offset);
+        else { content.style.transition = ''; content.style.transform = ''; }
+      };
+      li.addEventListener('pointerdown', startGesture);
+      li.addEventListener('pointermove', moveGesture);
+      li.addEventListener('pointerup', endGesture);
+      li.addEventListener('pointercancel', cancelGesture);
+      li.addEventListener('lostpointercapture', cancelGesture);
+      li.addEventListener('touchstart', startGesture, {passive: true});
+      li.addEventListener('touchmove', moveGesture, {passive: false});
+      li.addEventListener('touchend', endGesture);
+      li.addEventListener('touchcancel', cancelGesture);
       li.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSwipes(); li.focus(); } else if (e.target === li && (e.key === 'Enter' || e.key === 'Delete')) { e.preventDefault(); open(); del.focus(); } });
     });
   });

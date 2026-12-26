@@ -191,8 +191,8 @@ footer { margin-top: 32px; color: var(--label-2); font-size: var(--text-footnote
 .weather-fields { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
 .weather-fields label { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-subhead); }
 .weather-fields input { min-height: 44px; min-width: 24px; margin: 0 6px 0 0; }
-.options-list li.swipe-row { display: block; padding: 0; overflow: hidden; touch-action: pan-y; }
-.swipe-content { position: relative; display: flex; align-items: center; gap: 4px; min-height: 52px; padding-left: 16px; background: var(--bg-2); transition: transform var(--dur-fast); }
+.options-list li.swipe-row { display: block; padding: 0; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.swipe-content { position: relative; display: flex; align-items: center; gap: 4px; min-height: 52px; padding-left: 16px; background: var(--bg-2); transition: transform var(--dur-fast); touch-action: pan-y; }
 .swipe-row.open .swipe-content { transform: translateX(-72px); }
 .options-list .delete-button { position: absolute; right: 0; top: 0; bottom: 0; width: 72px; min-height: 52px; background: var(--red-fill); color: white; font-size: var(--text-subhead); }
 .options-list .delete-button:active { filter: brightness(.85); }
