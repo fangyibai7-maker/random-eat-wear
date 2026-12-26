@@ -155,7 +155,17 @@ function render() {
         for (let n = 1; n <= 5; n++) { const option = document.createElement('option'); option.value = n; option.textContent = n; select.append(option); } select.value = item.warmth;
         select.addEventListener('change', () => { const warmth = Number(select.value); if (update(s => { s.outfit.options[index].warmth = warmth; })) { if (currentOutfit) currentOutfit.filter(x => x.name === item.name && x.category === item.category).forEach(x => { x.warmth = warmth; }); renderResult(); } else select.value = item.warmth; }); label.append(select); content.append(label);
       }
-      const del = document.createElement('button'); del.className = 'delete-button'; del.type = 'button'; del.textContent = '删除'; del.tabIndex = -1; del.setAttribute('aria-label', `删除 ${item.name}`); del.addEventListener('click', () => { if (update(s => s[type].options.splice(index, 1))) { render(); notice(`已删除 ${item.name}。`); } });
+      const del = document.createElement('button'); del.className = 'delete-button'; del.type = 'button'; del.textContent = '删除'; del.tabIndex = -1; del.setAttribute('aria-label', `删除 ${item.name}`);
+      // 删除只执行一次：iOS 上一次点按会依次触发 touchend、pointerup 和合成 click，
+      // 三条路径都走到这里，guard 保证只删一条；存储失败时放开 guard 允许重试。
+      let deleteDone = false;
+      const doDelete = () => {
+        if (deleteDone) return;
+        deleteDone = true;
+        if (update(s => s[type].options.splice(index, 1))) { render(); notice(`已删除 ${item.name}。`); }
+        else deleteDone = false;
+      };
+      del.addEventListener('click', doDelete);
       li.append(del, content); list.append(li);
       const open = () => { closeSwipes(); li.classList.add('open'); del.tabIndex = 0; };
       const closeRow = () => { li.classList.remove('open'); del.tabIndex = -1; };
@@ -165,15 +175,20 @@ function render() {
       // 两套事件驱动同一个状态机（iOS 两套都会触发，状态机是幂等的，重复触发无害）：
       // 移动 10px 后锁定方向，横向锁定后跟手移动内容并阻止页面滚动接管，
       // 松手/取消时按当前位置吸附开合，而不是丢弃。
-      const SWIPE_WIDTH = 72, OPEN_AT = 36, LOCK_AT = 10;
-      let gesture = null;
+      const SWIPE_WIDTH = 72, OPEN_AT = 36, LOCK_AT = 10, TAP_AT = 12;
+      let gesture = null, tapStart = null;
       const pointOf = e => {
         const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
         return t ? {x: t.clientX, y: t.clientY} : {x: e.clientX, y: e.clientY};
       };
       const startGesture = e => {
-        if (gesture || e.target.closest('button, input, select, label')) return;
+        if (gesture) return;
         const p = pointOf(e);
+        // 记录点按起点：删除按钮上的点按也要记下来。iOS 上一次点按不一定
+        // 会合成 click（滚动接管、手势干扰等原因），只靠 click 删不掉；
+        // 行上的滑动手势仍从这里开始，按钮上的点按只记录不启动滑动。
+        if (!tapStart) tapStart = {x: p.x, y: p.y, target: e.target};
+        if (e.target.closest('button, input, select, label')) return;
         gesture = {startX: p.x, startY: p.y, locked: null, offset: li.classList.contains('open') ? -SWIPE_WIDTH : 0};
         if (e.pointerId !== undefined && li.setPointerCapture) { try { li.setPointerCapture(e.pointerId); } catch (_) {} }
       };
@@ -197,6 +212,14 @@ function render() {
         if (displacement <= -OPEN_AT) open(); else closeSwipes();
       };
       const endGesture = e => {
+        // 点按删除按钮：手指起落位置几乎没动就是一次点按，直接删除，
+        // 不等 iOS 合成 click；移动过大则当作没点中，不删除。
+        if (tapStart) {
+          const p = pointOf(e), moved = Math.hypot(p.x - tapStart.x, p.y - tapStart.y);
+          const target = tapStart.target, wasDeleteTap = target && target.closest && target.closest('.delete-button');
+          tapStart = null;
+          if (wasDeleteTap && moved <= TAP_AT) { doDelete(); return; }
+        }
         if (!gesture) return;
         const wasLocked = gesture.locked === 'x', offset = gesture.offset;
         const p = pointOf(e), dx = p.x - gesture.startX, dy = p.y - gesture.startY;
@@ -209,6 +232,7 @@ function render() {
         settle(offset);
       };
       const cancelGesture = () => {
+        tapStart = null;
         if (!gesture) return;
         const wasLocked = gesture.locked === 'x', offset = gesture.offset;
         gesture = null;
@@ -231,7 +255,7 @@ function render() {
   $('history-list').replaceChildren(); state[type].history.forEach(item => { const li = document.createElement('li'); li.textContent = item; $('history-list').append(li); }); $('history-empty').hidden = state[type].history.length > 0;
 }
 function closeSwipes() { document.querySelectorAll('.swipe-row.open').forEach(row => { row.classList.remove('open'); row.querySelector('.delete-button').tabIndex = -1; }); }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.swipe-row.open')) closeSwipes(); });
+document.addEventListener('pointerdown', e => { if (e.target.closest('.delete-button')) return; if (!e.target.closest('.swipe-row.open')) closeSwipes(); });
 // FileReader 读取后使用画布缩放，任何读取、解码或存储失败都保留原图。
 function uploadImage(file, index, item) {
   if (!file.type.startsWith('image/')) { notice('请选择图片文件。'); return; }
