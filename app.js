@@ -1,5 +1,7 @@
+// random-eat-wear v3.1.0
 'use strict';
 
+/** Default data and application state. */
 const categories = ['外套', '上衣', '裤子/裙子', '鞋子', '包', '其他'];
 const foodDefaults = ['中餐', '日料', '拉面', '火锅', '轻食', '饺子', '烤肉', '麻辣烫', '披萨', '粤菜', '米线', '咖喱饭'];
 const outfitDefaults = [
@@ -10,11 +12,14 @@ const outfitDefaults = [
   ['黑色西装外套','外套',3], ['阔腿裤','裤子/裙子',2], ['小白鞋','鞋子',2], ['托特包','包',1]
 ];
 const key = 'random-eat-wear-v2', oldKey = 'random-eat-wear-v1';
-// 存储可用性只在启动时探测一次：iPhone 应用内浏览器 / file:// 环境下
-// localStorage 可能完全不可用或配额极小，之后的操作按此标志走内存模式，
-// 不再每点一次就弹一次错误。
+const STORAGE_PROBE_KEY = '__random-eat-wear-probe__';
+const WEATHER_LIMITS = {rain: 1, rainProbability: 60, wind: 30, humid: 80, dry: 40, uv: 6, hot: 30, max: 35, cold: 5, min: 0};
+const WARMTH_TEMPERATURES = [5, 15, 25];
+const IMAGE_MAX_BYTES = 350 * 1024, IMAGE_PRIMARY = [480, 0.65], IMAGE_FALLBACK = [320, 0.5];
+
+/** Storage availability, migration, and persistence. */
 let storageAvailable = true, storageNoticeShown = false;
-try { localStorage.setItem('__random-eat-wear-probe__', '1'); localStorage.removeItem('__random-eat-wear-probe__'); }
+try { localStorage.setItem(STORAGE_PROBE_KEY, '1'); localStorage.removeItem(STORAGE_PROBE_KEY); }
 catch (_) { storageAvailable = false; }
 const foodWeather = name => ({cold: /日料|轻食|冰/.test(name), hot: /火锅|烤肉|麻辣烫|披萨|咖喱/.test(name)});
 const clothingWeather = (name, category) => ({rainSafe: !/白鞋|帆布|卡其风衣/.test(name), waterproof: /大黄靴/.test(name), slipResistant: /大黄靴/.test(name), lightDirty: /白鞋|卡其风衣|白色双肩包/.test(name)});
@@ -56,12 +61,9 @@ try {
     try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) { storageError = '存储已满或不可用，迁移结果尚未保存；原数据仍保留。'; }
   }
 } catch (_) {
-  // 存储完全不可用时用默认清单以内存模式运行，不要反复报错；
-  // 读取损坏时同样显示默认清单，原数据未删除。
   if (!storageAvailable) storageError = '本环境无法保存，改动仅在本次打开内有效。';
   else storageError = '读取本地数据失败，本次显示默认清单；原数据未删除。';
 }
-// 旧数据仅补充缺失字段，保留用户内容、图片和历史。
 for (const item of state.food.options) item.weather = {...foodWeather(item.name), ...item.weather};
 for (const item of state.outfit.options) item.weather = {...clothingWeather(item.name, item.category), ...item.weather};
 let weather = null, fallbackCategories = [];
@@ -69,23 +71,17 @@ let type = 'food', rolling = false, currentFood = null, currentOutfit = null, te
 const $ = id => document.getElementById(id);
 const result = $('result');
 function notice(message) { $('notice').textContent = message; }
-// 存储不可用的提示只显示一次：之后的操作都在内存里正常进行。
 function storageNoticeOnce() {
   if (storageNoticeShown) return;
   storageNoticeShown = true;
   notice('本环境无法保存，改动仅在本次打开内有效。');
 }
-// 先写入再替换内存状态，避免容量不足时界面误报保存成功。
-// 图片那条文案只属于图片上传：其他操作失败时用调用方给的准确文案，
-// 不要把“图片太大”扣到删除、添加等操作头上。
 function commit(next, errorMessage) {
   if (!storageAvailable) { state = next; storageNoticeOnce(); return true; }
   try { localStorage.setItem(key, JSON.stringify(next)); state = next; notice(''); return true; }
   catch (_) { notice(errorMessage || '保存失败：存储已满或不可用，请稍后重试。'); return false; }
 }
 function update(fn, errorMessage) { const next = JSON.parse(JSON.stringify(state)); fn(next); return commit(next, errorMessage); }
-// 删除是释放空间的操作，不应因“存储已满”而失败：先在内存和界面上删掉，
-// 再尽力保存；保存失败也不把已删的条目恢复回来，只给出准确的提示。
 function deleteOption(index, name) {
   state[type].options.splice(index, 1);
   render();
@@ -99,11 +95,11 @@ function deleteOption(index, name) {
 }
 function pick(items) { return items[Math.floor(Math.random() * items.length)]; }
 function imageElement(src, alt) { const img = document.createElement('img'); img.src = src; img.alt = alt; img.className = 'food-image'; return img; }
-// 自动和手动天气都使用此判断；缺失的观测值不作推测。
+/** Interpret available weather observations and provide advice. */
 function flags(w) {
   if (!w) return {};
   const known = value => typeof value === 'number' && Number.isFinite(value);
-  return {rain: w.condition === 'rain' || w.precipitation >= 1 || w.rainProbability >= 60, snow: w.condition === 'snow' || w.snowfall > 0, wind: w.condition === 'wind' || w.wind >= 30, humid: known(w.humidity) && w.humidity >= 80, dry: known(w.humidity) && w.humidity <= 40, uv: w.uv >= 6, hot: w.temperature >= 30 || w.max >= 35, cold: w.temperature <= 5 || known(w.min) && w.min <= 0};
+  return {rain: w.condition === 'rain' || w.precipitation >= WEATHER_LIMITS.rain || w.rainProbability >= WEATHER_LIMITS.rainProbability, snow: w.condition === 'snow' || w.snowfall > 0, wind: w.condition === 'wind' || w.wind >= WEATHER_LIMITS.wind, humid: known(w.humidity) && w.humidity >= WEATHER_LIMITS.humid, dry: known(w.humidity) && w.humidity <= WEATHER_LIMITS.dry, uv: w.uv >= WEATHER_LIMITS.uv, hot: w.temperature >= WEATHER_LIMITS.hot || w.max >= WEATHER_LIMITS.max, cold: w.temperature <= WEATHER_LIMITS.cold || known(w.min) && w.min <= WEATHER_LIMITS.min};
 }
 function suitable(item, kind) {
   const f = flags(weather), a = item.weather;
@@ -122,6 +118,7 @@ function advice() {
   if (f.humid) a.push('湿度较高，注意透气。');
   return a;
 }
+/** Render the current result and option lists. */
 function renderResult() {
   const details = $('result-details'); details.replaceChildren();
   if (type === 'food' && currentFood) {
@@ -147,7 +144,7 @@ function renderResult() {
     const assessment = document.createElement('p'); assessment.className = 'assessment';
     if (temperature === null) assessment.textContent = `保暖系数合计：${total}。请输入今天的气温以判断是否合适。`;
     else {
-      const range = temperature < 5 ? [16,25] : temperature < 15 ? [12,18] : temperature < 25 ? [8,14] : [5,10];
+      const range = temperature < WARMTH_TEMPERATURES[0] ? [16,25] : temperature < WARMTH_TEMPERATURES[1] ? [12,18] : temperature < WARMTH_TEMPERATURES[2] ? [8,14] : [5,10];
       assessment.textContent = `保暖系数合计：${total}；${temperature}°C 建议 ${range[0]}–${range[1]}：${total < range[0] ? '可能太冷' : total > range[1] ? '可能太热' : '保暖程度合适'}。`;
     }
     details.append(assessment);
@@ -190,25 +187,18 @@ function render() {
         select.addEventListener('change', () => { const warmth = Number(select.value); if (update(s => { s.outfit.options[index].warmth = warmth; })) { if (currentOutfit) currentOutfit.filter(x => x.name === item.name && x.category === item.category).forEach(x => { x.warmth = warmth; }); renderResult(); } else select.value = item.warmth; }); label.append(select); content.append(label);
       }
       const del = document.createElement('button'); del.className = 'delete-button'; del.type = 'button'; del.textContent = '删除'; del.tabIndex = -1; del.setAttribute('aria-label', `删除 ${item.name}`);
-      // 删除只执行一次：iOS 上一次点按会依次触发 touchend、pointerup 和合成 click，
-      // 三条路径都走到这里，guard 保证只删一条；存储失败时放开 guard 允许重试。
+      // Guard against duplicate touch, pointer, and click events.
       let deleteDone = false;
       const doDelete = () => {
         if (deleteDone) return;
         deleteDone = true;
-        // 删除先改内存再保存：保存失败也不回滚，文案见 deleteOption。
         deleteOption(index, item.name);
       };
       del.addEventListener('click', doDelete);
       li.append(del, content); list.append(li);
       const open = () => { closeSwipes(); li.classList.add('open'); del.tabIndex = 0; };
       const closeRow = () => { li.classList.remove('open'); del.tabIndex = -1; };
-      // 左滑删除的手势：真机上一次触摸几乎不会是干净的 pointerdown→pointerup，
-      // 手指稍有上下抖动 iOS Safari 就会接管滚动并发出 pointercancel，旧代码在
-      // pointercancel 里直接丢弃手势，所以行永远滑不开。这里用 pointer 和 touch
-      // 两套事件驱动同一个状态机（iOS 两套都会触发，状态机是幂等的，重复触发无害）：
-      // 移动 10px 后锁定方向，横向锁定后跟手移动内容并阻止页面滚动接管，
-      // 松手/取消时按当前位置吸附开合，而不是丢弃。
+      /** Swipe gestures share a state machine across pointer and touch events. */
       const SWIPE_WIDTH = 72, OPEN_AT = 36, LOCK_AT = 10, TAP_AT = 12;
       let gesture = null, tapStart = null;
       const pointOf = e => {
@@ -218,9 +208,6 @@ function render() {
       const startGesture = e => {
         if (gesture) return;
         const p = pointOf(e);
-        // 记录点按起点：删除按钮上的点按也要记下来。iOS 上一次点按不一定
-        // 会合成 click（滚动接管、手势干扰等原因），只靠 click 删不掉；
-        // 行上的滑动手势仍从这里开始，按钮上的点按只记录不启动滑动。
         if (!tapStart) tapStart = {x: p.x, y: p.y, target: e.target};
         if (e.target.closest('button, input, select, label')) return;
         gesture = {startX: p.x, startY: p.y, locked: null, offset: li.classList.contains('open') ? -SWIPE_WIDTH : 0};
@@ -246,8 +233,6 @@ function render() {
         if (displacement <= -OPEN_AT) open(); else closeSwipes();
       };
       const endGesture = e => {
-        // 点按删除按钮：手指起落位置几乎没动就是一次点按，直接删除，
-        // 不等 iOS 合成 click；移动过大则当作没点中，不删除。
         if (tapStart) {
           const p = pointOf(e), moved = Math.hypot(p.x - tapStart.x, p.y - tapStart.y);
           const target = tapStart.target, wasDeleteTap = target && target.closest && target.closest('.delete-button');
@@ -259,7 +244,6 @@ function render() {
         const p = pointOf(e), dx = p.x - gesture.startX, dy = p.y - gesture.startY;
         gesture = null;
         if (!wasLocked) {
-          // 没有移动事件（旧的合成事件路径）：沿用原来的整段位移判定。
           if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) open(); else closeSwipes(); }
           return;
         }
@@ -290,10 +274,7 @@ function render() {
 }
 function closeSwipes() { document.querySelectorAll('.swipe-row.open').forEach(row => { row.classList.remove('open'); row.querySelector('.delete-button').tabIndex = -1; }); }
 document.addEventListener('pointerdown', e => { if (e.target.closest('.delete-button')) return; if (!e.target.closest('.swipe-row.open')) closeSwipes(); });
-// FileReader 读取后使用画布缩放，任何读取、解码或存储失败都保留原图。
-// 压缩目标：最长边 480px、JPEG 0.65；压缩后仍超过约 350KB 时再压到
-// 320px、0.5，仍超限就拦截不保存（手机上 localStorage 配额很小，
-// 大图一存就满，连删除都会被连累）。图片文案只属于这里。
+// Keep the original image if reading, decoding, compression, or saving fails.
 function uploadImage(file, index, item) {
   if (!file.type.startsWith('image/')) { notice('请选择图片文件。'); return; }
   const reader = new FileReader(); reader.onerror = () => notice('图片读取失败，请重试。');
@@ -304,9 +285,9 @@ function uploadImage(file, index, item) {
         const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL('image/jpeg', quality);
       };
-      let data = compress(480, 0.65);
-      if (Math.floor(data.length * 3 / 4) > 350 * 1024) data = compress(320, 0.5);
-      if (Math.floor(data.length * 3 / 4) > 350 * 1024) { notice('图片压缩后仍然超过约 350KB，请换更小的图片。'); return; }
+      let data = compress(...IMAGE_PRIMARY);
+      if (Math.floor(data.length * 3 / 4) > IMAGE_MAX_BYTES) data = compress(...IMAGE_FALLBACK);
+      if (Math.floor(data.length * 3 / 4) > IMAGE_MAX_BYTES) { notice('图片压缩后仍然超过约 350KB，请换更小的图片。'); return; }
       if (state.food.options[index] !== item) { notice('清单已变化，请重新选择图片。'); return; }
       if (update(s => { s.food.options[index].image = data; }, '图片太大或存储已满/不可用，请换更小的图片或删除旧图片后重试。')) { if (currentFood && currentFood.name === item.name) currentFood.image = data; render(); renderResult(); }
     } catch (_) { notice('图片处理失败，请换一张图片。'); }
@@ -316,6 +297,7 @@ function resetResult() { fallbackCategories = []; currentFood = null; currentOut
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => { if (rolling || type === tab.dataset.type) return; type = tab.dataset.type; $('new-option').value = ''; notice(''); resetResult(); render(); }));
 $('add-form').addEventListener('submit', event => { event.preventDefault(); const name = $('new-option').value.trim(); if (!name) { $('new-option').focus(); return; } const item = type === 'food' ? {name, image: '', weather: {cold: $('food-cold').checked, hot: $('food-hot').checked}} : {name, category: $('category').value, warmth: Number($('warmth').value), weather: {rainSafe: $('rain-safe').checked, waterproof: $('waterproof').checked, slipResistant: $('slip-resistant').checked, lightDirty: $('light-dirty').checked}}; if (update(s => s[type].options.push(item))) { $('new-option').value = ''; render(); } });
 $('reset-button').addEventListener('click', () => { if (!confirm(`确定将${type === 'food' ? '美食' : '穿搭'}清单恢复默认吗？最近的选择会保留。`)) return; if (update(s => { s[type].options = type === 'food' ? foodItems() : clothesItems(); })) { resetResult(); render(); } });
+/** Draw from nonempty, weather-filtered pools with fallbacks. */
 $('draw-button').addEventListener('click', () => {
   if (rolling || !state[type].options.length) return;
   const drawType = type, choices = state[type].options.map(x => ({...x}));

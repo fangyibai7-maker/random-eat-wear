@@ -1,36 +1,68 @@
-# 今天选什么
+# random-eat-wear
 
-纯 HTML / CSS / JavaScript 的随机吃什么、穿什么小工具，无需安装依赖。直接打开 `index.html`，或在本目录运行 `python3 -m http.server 3000` 后访问 `http://localhost:3000`。
+**Decide what to eat and what to wear — in one tap.**
 
-切换两个 Tab 后点击按钮抽取，清单支持添加、删除和恢复默认（保留历史），各自保留最近 5 次抽取。菜品可上传、更换或删除图片；图片经浏览器压缩到最长边不超过 480px 的 JPEG（质量 0.65，仍超约 350KB 时再压到 320px、0.5）后保存在本机，新上传的图片按此规则，旧图片不改。存储满或不可用时按操作给出准确提示，原有数据不会被覆盖；删除先在界面上生效再保存，保存失败也不会把已删的条目恢复回来。
+A dependency-free web app that picks a meal and an outfit for you at random, then checks the outfit against today's weather. Built with plain HTML, CSS and JavaScript, styled to Apple's Human Interface Guidelines. No build step, no backend, no account.
 
-穿搭按外套、上衣、裤子/裙子、鞋子、包和其他类别管理，每个非空类别各抽一件。添加时选择类别和 1–5 的保暖系数，也可以在清单中修改系数；抽取后可逐件换成同类别的另一件，并即时重新判断。默认单品由原来的五套搭配拆分而成。其他类别用于保留迁移时无法识别的单品。
+**Live demo:** https://fangyibai7-maker.github.io/random-eat-wear/
 
-页面尝试通过浏览器定位和 Open-Meteo 获取当前气温；拒绝定位、网络不可用或获取失败时可手动输入气温。判断使用所有抽中单品的保暖系数之和：
+## Features
 
-| 气温 | 建议合计 |
-| --- | --- |
-| 低于 5°C | 16–25 |
-| 5°C 至低于 15°C | 12–18 |
-| 15°C 至低于 25°C | 8–14 |
-| 25°C 及以上 | 5–10 |
+- **Two tabs, one decision.** Switch between food and outfits; tap the big button and watch the pick roll in like a draw.
+- **Your lists, your rules.** Add, remove and reset dishes and clothing items. Everything persists in your browser's local storage.
+- **Photos for dishes.** Upload a photo per dish; it is compressed in-browser (max 480 px, JPEG 0.65) and stored locally with the list.
+- **Outfits, built from pieces.** Clothing is managed as individual items by category — outerwear, top, bottoms/skirt, shoes, bag, other — and each draw assembles a full outfit from one item per category. Swap any single piece after the draw and the verdict updates instantly.
+- **Warmth rating.** Every item carries a 1–5 warmth rating. The app totals the outfit's warmth and compares it with today's temperature:
 
-低于建议区间提示可能太冷，高于区间提示可能太热，区间内提示合适。此规则仅是简单参考，不考虑风、湿度和个人体感；类别缺少单品时合计也会随之降低。
+  | Temperature | Suggested total warmth |
+  | --- | --- |
+  | Below 5 °C | 16–25 |
+  | 5 °C to below 15 °C | 12–18 |
+  | 15 °C to below 25 °C | 8–14 |
+  | 25 °C and above | 5–10 |
 
-清单与历史保存在当前浏览器的 localStorage，不会跨设备同步。首次打开 v2 时会读取 v1 的 `random-eat-wear-v1` 数据，保留菜品和历史，将旧搭配按 ` + ` 拆分并分类，无法识别的放入「其他」；原 v1 数据保留。清除站点数据会删除本地数据。部分应用内浏览器（如 iPhone 上以文件形式打开）可能不提供本地存储：此时启动时提示一次“本环境无法保存，改动仅在本次打开内有效”，抽取、添加、删除仍可在内存中正常使用，删除不会因为存储失败而回滚。
+  Below the range reads "too cold", above it "too hot", inside it "just right".
+- **Weather-aware picks.** With your permission the app reads your location and fetches current conditions from [Open-Meteo](https://open-meteo.com/) — temperature, humidity, precipitation probability and amount, snowfall, wind speed and UV index. You can also enter the temperature and conditions manually. Draws then avoid items that don't fit the day: rain steers clear of light-coloured, easily dirtied pieces; snow requires waterproof, slip-resistant shoes and a waterproof outer layer; strong wind, high humidity, strong UV, heat and cold each apply their own filter. If a category has no suitable item, the filter relaxes for that category and says so.
+- **Weather advice, not just a verdict.** Hot sun brings a sunscreen reminder; wind and dry air suggest moisturising; rain and snow bring their own tips.
+- **Food follows the weather too.** Dishes can be flagged as cold/raw or iced, and as greasy or very hot. Cold days skip the first group, hot days skip the second.
+- **Swipe to delete.** Swipe a row left to reveal a red Delete button, per Apple's swipe-action pattern. Keyboard users can focus a row and press Enter or Delete to reveal it, Esc to dismiss.
+- **History.** Your last five picks are kept, per tab.
 
-`index.html`、`style.css`、`app.js` 分别负责结构、样式和逻辑；`single-file.html` 是旧版单文件，不包含 v2 功能。
+## Getting started
 
-## 外观与无障碍
+Open `index.html` directly in a browser, or serve the folder:
 
-界面使用系统字体和语义颜色，跟随系统浅色或深色外观（typography.md › Using system fonts；dark-mode.md › Best practices）。吃什么和穿什么使用文字分段控件（segmented-controls.md › Content），清单采用分组和内缩分隔线（lists-and-tables.md › Style）；抽取使用突出按钮，其他操作使用普通或淡色按钮（buttons.md › Style）。顶部工具栏使用玻璃材质，内容卡片使用实色（liquid-glass.md › The two layers）。布局根据窗口宽度调整，并保留安全区（layout.md › Adaptability）。系统设置减少动态效果时立即显示抽取结果，减少透明度时工具栏使用实色；保暖判断始终以文字说明（accessibility.md › Vision）。
+```sh
+python3 -m http.server 3000
+# then visit http://localhost:3000
+```
 
-## v3 天气与删除
+`single-file.html` is a self-contained build of the same app (CSS and JS inlined, script at the end of `<body>`) — handy for sharing as one file.
 
-天气同时用于吃和穿。允许定位时，Open-Meteo 提供当前气温、相对湿度，以及当天降水概率和总量、降雪量、最大风速、最高紫外线指数和最高／最低气温；不可用时可手动输入气温并选择晴、雨、雪、风大或多云。手动天气和自动天气共用规则；没有观测值的指标不推断。天气只在本次页面会话中使用。
+## Project structure
 
-筛选阈值：降水概率 ≥60% 或降水量 ≥1 mm 算雨，降雪量 >0 算雪，风速 ≥30 km/h 算风大，湿度 ≥80% 算高湿、≤40% 算干燥，UV ≥6 算强紫外线；当前气温 ≥30°C 或最高温 ≥35°C 算热，当前气温 ≤5°C 或最低温 ≤0°C 算冷。手动雨、雪、风大分别直接触发对应规则。雨天避开雨天不宜或浅色易脏单品；雪天鞋须防水且防滑、外套须防水；大风避开保暖系数低于 2 的外套，高湿避开系数 5 的上衣，强 UV 避开系数 1 的外套，热天避开系数 ≥4 的单品，冷天避开包以外系数 1 的单品。这些是简单的启发式规则，并非专业气象建议。每个类别没有合适单品时回退到该类别全部单品，并显示“今天没有更合适的，已放宽条件”。逐件更换也按同样规则筛选。结果会按已知天气给出防晒、防雨雪、补水等建议；没有天气时提示先设置。
+```
+index.html        Markup and layout
+style.css         Styling, Apple HIG tokens, light/dark via color-scheme
+app.js            All application logic (state, storage, weather, draw, gestures)
+single-file.html  Standalone build, regenerated after every change
+```
 
-添加食物时可标记“生冷 / 冰饮”和“油腻 / 很烫”：冷天避开前者，热天避开后者。默认菜品按名称设置合理标记；用户自己添加时可选择。全部不适合时回退全部并提示，结果不适合时也会提示。添加衣服时可设置雨天适宜、防水、防滑和浅色易脏。旧数据缺失字段时按名称给予缺省值，已有内容和图片保留。
+No frameworks, no dependencies, no bundler. The app runs entirely in the browser.
 
-在清单条目上向左滑或用鼠标向左拖，显示红色删除按钮，点击后删除；点击其他地方收起。键盘用户可聚焦条目，按 Enter 或 Delete 展开并聚焦删除按钮，按 Esc 收起。删除后会显示反馈。
+## Data and privacy
+
+- All lists, photos and history live in your browser's `localStorage` under the key `random-eat-wear-v2`. Nothing is uploaded anywhere.
+- Location is used only to fetch the weather for the current session; it is never stored or sent to any server other than Open-Meteo.
+- Clearing site data erases your lists. In some in-app browsers local storage is unavailable; the app then says so once and keeps working in memory for that session.
+- Upgrading from v1 migrates your old lists automatically and leaves the old data untouched.
+
+## Design notes
+
+- System font stack and semantic colours; follows the system light/dark appearance.
+- Segmented control for the two tabs, grouped lists, prominent draw button, glass toolbar.
+- Minimum 44 px touch targets; draw results announced via `aria-live`; reduced-motion and reduced-transparency preferences respected.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
