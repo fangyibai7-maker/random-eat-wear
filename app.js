@@ -10,8 +10,10 @@ const outfitDefaults = [
   ['黑色西装外套','外套',3], ['阔腿裤','裤子/裙子',2], ['小白鞋','鞋子',2], ['托特包','包',1]
 ];
 const key = 'random-eat-wear-v2', oldKey = 'random-eat-wear-v1';
-const foodItems = () => foodDefaults.map(name => ({name, image: ''}));
-const clothesItems = () => outfitDefaults.map(([name, category, warmth]) => ({name, category, warmth}));
+const foodWeather = name => ({cold: /日料|轻食|冰/.test(name), hot: /火锅|烤肉|麻辣烫|披萨|咖喱/.test(name)});
+const clothingWeather = (name, category) => ({rainSafe: !/白鞋|帆布|卡其风衣/.test(name), waterproof: /大黄靴/.test(name), slipResistant: /大黄靴/.test(name), lightDirty: /白鞋|卡其风衣|白色双肩包/.test(name)});
+const foodItems = () => foodDefaults.map(name => ({name, image: '', weather: foodWeather(name)}));
+const clothesItems = () => outfitDefaults.map(([name, category, warmth]) => ({name, category, warmth, weather: clothingWeather(name, category)}));
 const freshState = () => ({food: {options: foodItems(), history: []}, outfit: {options: clothesItems(), history: []}});
 function classify(name) {
   if (/包/.test(name)) return '包';
@@ -47,6 +49,10 @@ try {
     try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) { storageError = '存储已满或不可用，迁移结果尚未保存；原数据仍保留。'; }
   }
 } catch (_) { storageError = '读取本地数据失败，本次显示默认清单；原数据未删除。'; }
+// 旧数据仅补充缺失字段，保留用户内容、图片和历史。
+for (const item of state.food.options) item.weather = {...foodWeather(item.name), ...item.weather};
+for (const item of state.outfit.options) item.weather = {...clothingWeather(item.name, item.category), ...item.weather};
+let weather = null, fallbackCategories = [];
 let type = 'food', rolling = false, currentFood = null, currentOutfit = null, temperature = null;
 const $ = id => document.getElementById(id);
 const result = $('result');
@@ -59,6 +65,29 @@ function commit(next) {
 function update(fn) { const next = JSON.parse(JSON.stringify(state)); fn(next); return commit(next); }
 function pick(items) { return items[Math.floor(Math.random() * items.length)]; }
 function imageElement(src, alt) { const img = document.createElement('img'); img.src = src; img.alt = alt; img.className = 'food-image'; return img; }
+// 自动和手动天气都使用此判断；缺失的观测值不作推测。
+function flags(w) {
+  if (!w) return {};
+  const known = value => typeof value === 'number' && Number.isFinite(value);
+  return {rain: w.condition === 'rain' || w.precipitation >= 1 || w.rainProbability >= 60, snow: w.condition === 'snow' || w.snowfall > 0, wind: w.condition === 'wind' || w.wind >= 30, humid: known(w.humidity) && w.humidity >= 80, dry: known(w.humidity) && w.humidity <= 40, uv: w.uv >= 6, hot: w.temperature >= 30 || w.max >= 35, cold: w.temperature <= 5 || known(w.min) && w.min <= 0};
+}
+function suitable(item, kind) {
+  const f = flags(weather), a = item.weather;
+  if (kind === 'food') return !(f.cold && a.cold || f.hot && a.hot);
+  return !(f.rain && (!a.rainSafe || a.lightDirty) || f.snow && (item.category === '鞋子' && (!a.waterproof || !a.slipResistant) || item.category === '外套' && !a.waterproof) || f.wind && item.category === '外套' && item.warmth < 2 || f.humid && item.category === '上衣' && item.warmth >= 5 || f.uv && item.category === '外套' && item.warmth === 1 || f.hot && item.warmth >= 4 || f.cold && item.category !== '包' && item.warmth === 1);
+}
+function advice() {
+  if (!weather) return ['请先获取或手动设置天气。'];
+  const f = flags(weather), a = [];
+  if (f.rain) a.push('今天有雨，记得带伞。');
+  if (f.snow) a.push('下雪路滑，注意防滑防湿。');
+  if (f.uv) a.push('紫外线较强，出门记得涂抹防晒霜。');
+  if (f.wind && f.dry) a.push('风大干燥，注意补水保湿。'); else if (f.wind) a.push('今天风大，注意防风。');
+  if (f.hot) a.push('天气炎热，注意补水避暑。');
+  if (f.cold) a.push('天气寒冷，注意保暖。');
+  if (f.humid) a.push('湿度较高，注意透气。');
+  return a;
+}
 function renderResult() {
   const details = $('result-details'); details.replaceChildren();
   if (type === 'food' && currentFood) {
@@ -71,7 +100,10 @@ function renderResult() {
       const label = document.createElement('span'); label.textContent = `${item.category}：${item.name}（${item.warmth}）`;
       const button = document.createElement('button'); button.type = 'button'; button.textContent = '换一件';
       button.addEventListener('click', () => {
-        const alternatives = state.outfit.options.filter(x => x.category === item.category && x.name !== item.name);
+        let alternatives = state.outfit.options.filter(x => x.category === item.category && x.name !== item.name);
+        const suitableAlternatives = alternatives.filter(x => suitable(x, 'outfit'));
+        fallbackCategories = fallbackCategories.filter(c => c !== item.category);
+        if (suitableAlternatives.length) alternatives = suitableAlternatives; else if (alternatives.length) fallbackCategories.push(item.category);
         if (!alternatives.length) { notice(`${item.category}没有其他单品，暂时换不了。`); return; }
         currentOutfit[index] = {...pick(alternatives)}; notice(''); renderResult();
       });
@@ -86,6 +118,14 @@ function renderResult() {
     }
     details.append(assessment);
   }
+  if ((type === 'food' && currentFood) || (type === 'outfit' && currentOutfit)) {
+    const messages = [];
+    if (fallbackCategories.length) messages.push(`${fallbackCategories.join('、')}：今天没有更合适的，已放宽条件。`);
+    if (type === 'food' && !suitable(currentFood, 'food')) messages.push('这道食物不太适合今天的天气。');
+    if (type === 'outfit' && currentOutfit.some(x => !suitable(x, 'outfit'))) messages.push('部分单品不太适合今天的天气，请留意。');
+    messages.push(...advice());
+    messages.forEach(message => { const p = document.createElement('p'); p.className = 'weather-advice'; p.textContent = message; details.append(p); });
+  }
 }
 function render() {
   const isFood = type === 'food';
@@ -93,7 +133,7 @@ function render() {
   $('main-panel').setAttribute('aria-labelledby', `tab-${type}`); $('draw-label').textContent = isFood ? '今天吃点什么' : '今天穿点什么';
   $('list-title').firstChild.textContent = isFood ? '美食清单 ' : '单品清单 '; $('count').textContent = `${state[type].options.length} 个选项`;
   $('new-option').placeholder = isFood ? '添加想吃的，比如：寿司' : '添加单品，比如：针织衫';
-  $('outfit-fields').hidden = isFood; $('weather').hidden = isFood;
+  $('outfit-fields').hidden = isFood; $('food-fields').hidden = !isFood; $('clothes-fields').hidden = isFood; $('weather').hidden = false;
   $('form-hint').textContent = isFood ? '可为每道菜上传、更换或删除图片' : '选择类别和保暖系数（1 最薄，5 最暖）';
   const list = $('options-list'); list.replaceChildren();
   const entries = state[type].options.map((item, index) => ({item, index}));
@@ -102,24 +142,34 @@ function render() {
     const items = category ? entries.filter(e => e.item.category === category) : entries;
     if (category && items.length) { const heading = document.createElement('li'); heading.className = 'category-heading'; heading.textContent = category; list.append(heading); }
     items.forEach(({item, index}) => {
-      const li = document.createElement('li');
-      if (isFood && item.image) { const thumb = imageElement(item.image, ''); thumb.className = 'thumbnail'; li.append(thumb); }
-      const name = document.createElement('span'); name.className = 'option-name'; name.textContent = item.name; li.append(name);
+      const li = document.createElement('li'); li.className = 'swipe-row'; li.tabIndex = 0;
+      const content = document.createElement('div'); content.className = 'swipe-content';
+      if (isFood && item.image) { const thumb = imageElement(item.image, ''); thumb.className = 'thumbnail'; content.append(thumb); }
+      const name = document.createElement('span'); name.className = 'option-name'; name.textContent = item.name; content.append(name);
       if (isFood) {
         const label = document.createElement('label'); label.className = 'image-upload'; label.textContent = item.image ? '换图' : '配图';
-        const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.setAttribute('aria-label', `为 ${item.name} 上传图片`); input.addEventListener('change', () => { if (input.files[0]) uploadImage(input.files[0], index, item); }); label.append(input); li.append(label);
-        if (item.image) { const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '删图'; remove.addEventListener('click', () => { if (update(s => { s.food.options[index].image = ''; })) { if (currentFood && currentFood.name === item.name) currentFood.image = ''; render(); renderResult(); } }); li.append(remove); }
+        const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.setAttribute('aria-label', `为 ${item.name} 上传图片`); input.addEventListener('change', () => { if (input.files[0]) uploadImage(input.files[0], index, item); }); label.append(input); content.append(label);
+        if (item.image) { const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '删图'; remove.addEventListener('click', () => { if (update(s => { s.food.options[index].image = ''; })) { if (currentFood && currentFood.name === item.name) currentFood.image = ''; render(); renderResult(); } }); content.append(remove); }
       } else {
         const label = document.createElement('label'); label.textContent = '保暖 '; const select = document.createElement('select'); select.setAttribute('aria-label', `${item.name}的保暖系数`);
         for (let n = 1; n <= 5; n++) { const option = document.createElement('option'); option.value = n; option.textContent = n; select.append(option); } select.value = item.warmth;
-        select.addEventListener('change', () => { const warmth = Number(select.value); if (update(s => { s.outfit.options[index].warmth = warmth; })) { if (currentOutfit) currentOutfit.filter(x => x.name === item.name && x.category === item.category).forEach(x => { x.warmth = warmth; }); renderResult(); } else select.value = item.warmth; }); label.append(select); li.append(label);
+        select.addEventListener('change', () => { const warmth = Number(select.value); if (update(s => { s.outfit.options[index].warmth = warmth; })) { if (currentOutfit) currentOutfit.filter(x => x.name === item.name && x.category === item.category).forEach(x => { x.warmth = warmth; }); renderResult(); } else select.value = item.warmth; }); label.append(select); content.append(label);
       }
-      const del = document.createElement('button'); del.className = 'delete-button'; del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', `删除 ${item.name}`); del.addEventListener('click', () => { if (update(s => s[type].options.splice(index, 1))) render(); }); li.append(del); list.append(li);
+      const del = document.createElement('button'); del.className = 'delete-button'; del.type = 'button'; del.textContent = '删除'; del.tabIndex = -1; del.setAttribute('aria-label', `删除 ${item.name}`); del.addEventListener('click', () => { if (update(s => s[type].options.splice(index, 1))) { render(); notice(`已删除 ${item.name}。`); } });
+      li.append(del, content); list.append(li);
+      const open = () => { closeSwipes(); li.classList.add('open'); del.tabIndex = 0; };
+      let startX, startY;
+      li.addEventListener('pointerdown', e => { if (e.target.closest('button, input, select, label')) return; startX = e.clientX; startY = e.clientY; });
+      li.addEventListener('pointerup', e => { if (startX === undefined) return; const dx = e.clientX - startX, dy = e.clientY - startY; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) open(); else closeSwipes(); } startX = undefined; });
+      li.addEventListener('pointercancel', () => { startX = undefined; });
+      li.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSwipes(); li.focus(); } else if (e.target === li && (e.key === 'Enter' || e.key === 'Delete')) { e.preventDefault(); open(); del.focus(); } });
     });
   });
   $('empty').hidden = entries.length > 0; $('draw-button').disabled = rolling || !entries.length;
   $('history-list').replaceChildren(); state[type].history.forEach(item => { const li = document.createElement('li'); li.textContent = item; $('history-list').append(li); }); $('history-empty').hidden = state[type].history.length > 0;
 }
+function closeSwipes() { document.querySelectorAll('.swipe-row.open').forEach(row => { row.classList.remove('open'); row.querySelector('.delete-button').tabIndex = -1; }); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.swipe-row.open')) closeSwipes(); });
 // FileReader 读取后使用画布缩放，任何读取、解码或存储失败都保留原图。
 function uploadImage(file, index, item) {
   if (!file.type.startsWith('image/')) { notice('请选择图片文件。'); return; }
@@ -134,14 +184,17 @@ function uploadImage(file, index, item) {
     } catch (_) { notice('图片处理失败，请换一张图片。'); }
   }; image.src = reader.result; }; reader.readAsDataURL(file);
 }
-function resetResult() { currentFood = null; currentOutfit = null; result.textContent = type === 'food' ? '下一顿吃什么' : '今天穿哪一套'; $('result-details').replaceChildren(); $('result-hint').textContent = '准备好了吗？'; $('result-sub').textContent = '按下按钮，让好运来决定'; }
+function resetResult() { fallbackCategories = []; currentFood = null; currentOutfit = null; result.textContent = type === 'food' ? '下一顿吃什么' : '今天穿哪一套'; $('result-details').replaceChildren(); $('result-hint').textContent = '准备好了吗？'; $('result-sub').textContent = '按下按钮，让好运来决定'; }
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => { if (rolling || type === tab.dataset.type) return; type = tab.dataset.type; $('new-option').value = ''; notice(''); resetResult(); render(); }));
-$('add-form').addEventListener('submit', event => { event.preventDefault(); const name = $('new-option').value.trim(); if (!name) { $('new-option').focus(); return; } const item = type === 'food' ? {name, image: ''} : {name, category: $('category').value, warmth: Number($('warmth').value)}; if (update(s => s[type].options.push(item))) { $('new-option').value = ''; render(); } });
+$('add-form').addEventListener('submit', event => { event.preventDefault(); const name = $('new-option').value.trim(); if (!name) { $('new-option').focus(); return; } const item = type === 'food' ? {name, image: '', weather: {cold: $('food-cold').checked, hot: $('food-hot').checked}} : {name, category: $('category').value, warmth: Number($('warmth').value), weather: {rainSafe: $('rain-safe').checked, waterproof: $('waterproof').checked, slipResistant: $('slip-resistant').checked, lightDirty: $('light-dirty').checked}}; if (update(s => s[type].options.push(item))) { $('new-option').value = ''; render(); } });
 $('reset-button').addEventListener('click', () => { if (!confirm(`确定将${type === 'food' ? '美食' : '穿搭'}清单恢复默认吗？最近的选择会保留。`)) return; if (update(s => { s[type].options = type === 'food' ? foodItems() : clothesItems(); })) { resetResult(); render(); } });
 $('draw-button').addEventListener('click', () => {
   if (rolling || !state[type].options.length) return;
   const drawType = type, choices = state[type].options.map(x => ({...x}));
-  const draw = () => drawType === 'food' ? pick(choices) : categories.map(c => choices.filter(x => x.category === c)).filter(group => group.length).map(pick);
+  const groups = drawType === 'food' ? [choices] : categories.map(c => choices.filter(x => x.category === c)).filter(group => group.length);
+  fallbackCategories = [];
+  const pools = groups.map(group => { const filtered = group.filter(x => suitable(x, drawType)); if (filtered.length) return filtered; fallbackCategories.push(drawType === 'food' ? '美食' : group[0].category); return group; });
+  const draw = () => drawType === 'food' ? pick(pools[0]) : pools.map(pick);
   const text = selected => drawType === 'food' ? selected.name : selected.map(x => x.name).join(' + ');
   rolling = true; render(); result.classList.add('rolling'); $('result-details').replaceChildren(); $('result-hint').textContent = '正在为你挑选…'; $('result-sub').textContent = '好运正在路上';
   const finish = () => { const selected = draw(); result.classList.remove('rolling'); if (drawType === 'food') currentFood = selected; else currentOutfit = selected; $('result-hint').textContent = '今天就选这个'; $('result-sub').textContent = '不满意？再选一次也可以'; update(s => { s[drawType].history.unshift(text(selected)); s[drawType].history = s[drawType].history.slice(0, 5); }); rolling = false; render(); renderResult(); };
@@ -149,10 +202,17 @@ $('draw-button').addEventListener('click', () => {
   const timer = setInterval(() => { result.textContent = text(draw()); }, 80);
   setTimeout(() => { clearInterval(timer); finish(); }, 1000);
 });
-$('temperature-form').addEventListener('submit', event => { event.preventDefault(); const value = $('temperature').value; const n = Number(value); if (value === '' || !Number.isFinite(n) || n < -90 || n > 60) { $('weather-status').textContent = '请输入 -90 到 60°C 的气温。'; return; } temperature = n; $('weather-status').textContent = `今天的气温：${n}°C（手动输入）`; renderResult(); });
+$('temperature-form').addEventListener('submit', event => { event.preventDefault(); const value = $('temperature').value; const n = Number(value); if (value === '' || !Number.isFinite(n) || n < -90 || n > 60) { $('weather-status').textContent = '请输入 -90 到 60°C 的气温。'; return; } temperature = n; weather = {temperature: n, condition: $('weather-condition').value}; $('weather-status').textContent = `今天的气温：${n}°C（手动输入）`; renderResult(); });
 function getWeather() {
-  const fallback = () => { $('weather-status').textContent = '无法获取气温，请手动输入今天的气温。'; };
+  const fallback = () => { $('weather-status').textContent = '无法获取天气，请手动输入气温并选择天气。'; };
   if (!navigator.geolocation || typeof fetch !== 'function') { fallback(); return; }
-  navigator.geolocation.getCurrentPosition(async position => { try { const {latitude, longitude} = position.coords; const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m`); if (!response.ok) throw new Error(); const data = await response.json(); if (typeof data.current?.temperature_2m !== 'number') throw new Error(); if (temperature !== null) return; temperature = data.current.temperature_2m; $('weather-status').textContent = `今天的气温：${temperature}°C（Open-Meteo）`; renderResult(); } catch (_) { if (temperature === null) fallback(); } }, () => { if (temperature === null) fallback(); }, {timeout: 10000});
+  navigator.geolocation.getCurrentPosition(async position => { try {
+    const {latitude, longitude} = position.coords;
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m&daily=precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,uv_index_max,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
+    if (!response.ok) throw new Error(); const data = await response.json(); if (typeof data.current?.temperature_2m !== 'number') throw new Error(); if (weather) return;
+    const d = data.daily || {}, first = key => d[key]?.[0]; temperature = data.current.temperature_2m;
+    weather = {temperature, humidity: data.current.relative_humidity_2m, rainProbability: first('precipitation_probability_max'), precipitation: first('precipitation_sum'), snowfall: first('snowfall_sum'), wind: first('wind_speed_10m_max'), uv: first('uv_index_max'), max: first('temperature_2m_max'), min: first('temperature_2m_min')};
+    $('weather-status').textContent = `今天的气温：${temperature}°C（Open-Meteo）`; renderResult();
+  } catch (_) { if (!weather) fallback(); } }, () => { if (!weather) fallback(); }, {timeout: 10000});
 }
 render(); if (storageError) notice(storageError); getWeather();
