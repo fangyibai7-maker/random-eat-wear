@@ -144,8 +144,10 @@ $('draw-button').addEventListener('click', () => {
   const draw = () => drawType === 'food' ? pick(choices) : categories.map(c => choices.filter(x => x.category === c)).filter(group => group.length).map(pick);
   const text = selected => drawType === 'food' ? selected.name : selected.map(x => x.name).join(' + ');
   rolling = true; render(); result.classList.add('rolling'); $('result-details').replaceChildren(); $('result-hint').textContent = '正在为你挑选…'; $('result-sub').textContent = '好运正在路上';
+  const finish = () => { const selected = draw(); result.classList.remove('rolling'); if (drawType === 'food') currentFood = selected; else currentOutfit = selected; $('result-hint').textContent = '今天就选这个'; $('result-sub').textContent = '不满意？再选一次也可以'; update(s => { s[drawType].history.unshift(text(selected)); s[drawType].history = s[drawType].history.slice(0, 5); }); rolling = false; render(); renderResult(); };
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
   const timer = setInterval(() => { result.textContent = text(draw()); }, 80);
-  setTimeout(() => { clearInterval(timer); const selected = draw(); result.classList.remove('rolling'); if (drawType === 'food') currentFood = selected; else currentOutfit = selected; $('result-hint').textContent = '今天就选这个'; $('result-sub').textContent = '不满意？再选一次也可以'; update(s => { s[drawType].history.unshift(text(selected)); s[drawType].history = s[drawType].history.slice(0, 5); }); rolling = false; render(); renderResult(); }, 1000);
+  setTimeout(() => { clearInterval(timer); finish(); }, 1000);
 });
 $('temperature-form').addEventListener('submit', event => { event.preventDefault(); const value = $('temperature').value; const n = Number(value); if (value === '' || !Number.isFinite(n) || n < -90 || n > 60) { $('weather-status').textContent = '请输入 -90 到 60°C 的气温。'; return; } temperature = n; $('weather-status').textContent = `今天的气温：${n}°C（手动输入）`; renderResult(); });
 function getWeather() {

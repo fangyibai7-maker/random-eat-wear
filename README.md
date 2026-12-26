@@ -20,3 +20,7 @@
 清单与历史保存在当前浏览器的 localStorage，不会跨设备同步。首次打开 v2 时会读取 v1 的 `random-eat-wear-v1` 数据，保留菜品和历史，将旧搭配按 ` + ` 拆分并分类，无法识别的放入「其他」；原 v1 数据保留。清除站点数据会删除本地数据。
 
 `index.html`、`style.css`、`app.js` 分别负责结构、样式和逻辑；`single-file.html` 是旧版单文件，不包含 v2 功能。
+
+## 外观与无障碍
+
+界面使用系统字体和语义颜色，跟随系统浅色或深色外观（typography.md › Using system fonts；dark-mode.md › Best practices）。吃什么和穿什么使用文字分段控件（segmented-controls.md › Content），清单采用分组和内缩分隔线（lists-and-tables.md › Style）；抽取使用突出按钮，其他操作使用普通或淡色按钮（buttons.md › Style）。顶部工具栏使用玻璃材质，内容卡片使用实色（liquid-glass.md › The two layers）。布局根据窗口宽度调整，并保留安全区（layout.md › Adaptability）。系统设置减少动态效果时立即显示抽取结果，减少透明度时工具栏使用实色；保暖判断始终以文字说明（accessibility.md › Vision）。
