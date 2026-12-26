@@ -19,13 +19,13 @@
     <section id="main-panel" role="tabpanel" aria-labelledby="tab-food" class="layout">
       <div class="draw-card card">
         <div class="card-top"><span class="section-label" id="draw-label">今天吃点什么</span><span class="sparkle">✦</span></div>
-        <div class="result-wrap"><p class="result-hint" id="result-hint">准备好了吗？</p><div class="result" id="result" aria-live="polite">下一顿吃什么</div><p class="result-sub" id="result-sub">按下按钮，让好运来决定</p></div>
-        <button class="draw-button" id="draw-button">帮我选一个 <span>↗</span></button><p class="draw-foot">随便选，也可以很期待 ✨</p>
+        <div id="weather" class="weather" hidden><span id="weather-status">正在获取今天的气温…</span><form id="temperature-form"><label for="temperature">手动输入气温 °C</label><input id="temperature" type="number" min="-90" max="60" step="0.1"><button>确定</button></form></div><div class="result-wrap"><p class="result-hint" id="result-hint">准备好了吗？</p><div class="result" id="result" aria-live="polite">下一顿吃什么</div><p class="result-sub" id="result-sub">按下按钮，让好运来决定</p></div>
+        <div id="result-details"></div><button class="draw-button" id="draw-button">帮我选一个 <span>↗</span></button><p class="draw-foot">随便选，也可以很期待 ✨</p>
       </div>
       <div class="side">
         <section class="card options-card"><div class="section-heading"><div><p class="eyebrow">YOUR LIST</p><h2 id="list-title">美食清单 <span id="count"></span></h2></div><button class="text-button" id="reset-button">恢复默认</button></div>
           <form id="add-form" class="add-form"><label class="sr-only" for="new-option">添加选项</label><input id="new-option" maxlength="200" autocomplete="off" placeholder="添加想吃的，比如：寿司"><button type="submit" aria-label="添加选项">＋</button></form>
-          <p class="form-hint" id="form-hint">把想吃的都放进清单里</p><ul id="options-list" class="options-list"></ul><p class="empty" id="empty" hidden>清单还是空的，先添加一个选项吧。</p>
+          <div id="outfit-fields" class="outfit-fields" hidden><label>类别 <select id="category"><option>外套</option><option>上衣</option><option>裤子/裙子</option><option>鞋子</option><option>包</option><option>其他</option></select></label><label>保暖系数 <select id="warmth"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label></div><p id="notice" class="notice" role="status"></p><p class="form-hint" id="form-hint">把想吃的都放进清单里</p><ul id="options-list" class="options-list"></ul><p class="empty" id="empty" hidden>清单还是空的，先添加一个选项吧。</p>
         </section>
         <section class="card history-card"><div class="section-heading"><div><p class="eyebrow">RECENT PICKS</p><h2>最近的选择</h2></div><span class="history-limit">最近 5 条</span></div><ol id="history-list" class="history-list"></ol><p class="empty" id="history-empty">还没有记录，试试你的手气吧。</p></section>
       </div>
