@@ -112,6 +112,15 @@ function button(label, className, onClick) {
 function notice(message) {
   $('notice').textContent = message;
 }
+function offerUndo(name, restore) {
+  const undo = button('撤销', 'plain', () => {
+    if (!restore()) return;
+    notice('');
+    render();
+  });
+  $('notice').replaceChildren('已删除 ' + name + ' · ', undo);
+  undo.focus();
+}
 function warnStorage(message) {
   $('storage-warning').hidden = !message;
   $('storage-warning').textContent = message;
@@ -449,12 +458,19 @@ function showRecords(id = null) {
     }
     content.append(button('删除这条选择', 'danger wide', () => {
       if (!window.confirm('删除这条记录和对应的评价？')) return;
-      if (update(copy => { copy[type].choices = copy[type].choices.filter(x => x.id !== id); })) {
-        if (confirmed[type] === id) confirmed[type] = null;
-        renderResult();
-        renderHistory();
-      }
+      const index = choices.indexOf(entry);
+      const wasConfirmed = confirmed[type] === id;
+      const deleted = update(copy => copy[type].choices.splice(index, 1));
       dialog.close();
+      if (!deleted) return;
+      if (wasConfirmed) confirmed[type] = null;
+      renderResult();
+      renderHistory();
+      offerUndo(choiceName(entry), () => {
+        if (!update(copy => copy[type].choices.splice(index, 0, entry))) return false;
+        if (wasConfirmed) confirmed[type] = id;
+        return true;
+      });
     }));
   }
   if (!dialog.open) dialog.showModal();
@@ -531,12 +547,19 @@ function syncSelection() {
     selectItems([]);
   } else selection[type] = items;
 }
-function deleteOption(index, name) {
-  state[type].options.splice(index, 1);
+function deleteOption(index) {
+  const [item] = state[type].options.splice(index, 1);
+  const previousSelection = selection[type], previousChoice = confirmed[type];
   syncSelection();
-  const ok = save(state, '已在本页删除，但保存失败，刷新后可能恢复。');
+  save(state, '已在本页删除，但保存失败，刷新后可能恢复。');
   render();
-  if (ok) notice('已删除' + name);
+  offerUndo(item.name, () => {
+    if (!update(copy => copy[type].options.splice(index, 0, item))) return false;
+    selection[type] = previousSelection;
+    confirmed[type] = previousChoice;
+    syncSelection();
+    return true;
+  });
 }
 function optionRow(item, index) {
   const li = el('li', 'swipe-row'), content = el('div', 'swipe-content');
@@ -548,7 +571,7 @@ function optionRow(item, index) {
   content.append(thumbnail, el('span', 'name', item.name));
   if (managing) {
     content.append(button('编辑', 'plain', () => openEditor(item)),
-      button('删除', 'danger', () => deleteOption(index, item.name)));
+      button('删除', 'danger', () => deleteOption(index)));
     li.append(content);
     return li;
   }
@@ -585,7 +608,7 @@ function optionRow(item, index) {
   const doDelete = () => {
     if (deleteDone) return;
     deleteDone = true;
-    deleteOption(index, item.name);
+    deleteOption(index);
   };
   del.addEventListener('click', doDelete);
   li.append(del, content);
@@ -807,7 +830,7 @@ function applyWeather(observation, source) {
   $('weather-status').textContent = summary;
   $('weather').setAttribute('aria-label', '设置天气，当前 ' + summary);
   $('weather-info').textContent = source + ' · ' + summary;
-  notice('');
+  if (!$('notice').querySelector('button')) notice('');
   renderResult();
 }
 $('weather').addEventListener('click', () => {
@@ -823,12 +846,19 @@ $('temperature-form').addEventListener('submit', event => {
   applyWeather({temperature: value, condition: $('weather-condition').value}, '手动设置');
   $('weather-dialog').close();
 });
+function setWeatherBusy(busy) {
+  const control = $('weather');
+  control.setAttribute('aria-busy', String(busy));
+  control.disabled = busy;
+}
 function getWeather() {
   const token = ++locationRequest;
+  setWeatherBusy(true);
   $('weather-info').textContent = '正在获取当地天气…';
   if (!weather) $('weather-status').textContent = '获取天气…';
   function fallback() {
     if (token !== locationRequest) return;
+    setWeatherBusy(false);
     if (!weather) $('weather-status').textContent = '设置天气';
     $('weather-info').textContent = '暂时无法定位或获取天气，可以手动输入。';
   }
@@ -859,6 +889,7 @@ function getWeather() {
       const f = flags(observation);
       observation.condition = f.snow ? 'snow' : f.rain ? 'rain' : f.wind ? 'wind' : 'unknown';
       applyWeather(observation, 'Open-Meteo');
+      setWeatherBusy(false);
       if ($('weather-dialog').open && document.activeElement === $('locate')) $('weather-dialog').close();
     } catch (_) { fallback(); }
     finally { clearTimeout(timeout); }

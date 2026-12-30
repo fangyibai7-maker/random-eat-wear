@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="按天气和个人偏好挑选美食和穿搭，记录体感，减少重复。">
-  <meta name="theme-color" content="#f5f7fc">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fc">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10151f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23235cea'/%3E%3Cg fill='white'%3E%3Ccircle cx='12' cy='12' r='3.6'/%3E%3Ccircle cx='22' cy='22' r='3.6'/%3E%3Ccircle cx='32' cy='32' r='3.6'/%3E%3C/g%3E%3C/svg%3E">
   <title>今天选什么</title>
   <style>
@@ -95,7 +96,8 @@ button:disabled { opacity: .6; cursor: default; }
 .primary { background: var(--blue); color: white; box-shadow: 0 5px 12px -5px #1c54ea60; }
 .tint { color: var(--link); background: var(--tint); }
 .danger { color: var(--red); }
-.wide, form .primary { width: 100%; margin-top: 12px; }
+.wide, .form-actions { width: 100%; margin-top: 12px; }
+.wide, .actions button, .form-actions .primary { white-space: normal; line-height: 1.35; padding-block: 6px; }
 @media (hover:hover) {
   button:not(:disabled):hover, .image-upload:hover { background-color: var(--inset); }
   .primary:not(:disabled):hover { background: #174ad3; }
@@ -103,6 +105,13 @@ button:disabled { opacity: .6; cursor: default; }
 }
 
 /* App bar and layout */
+.skip-link {
+  position: fixed; z-index: 5;
+  top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left));
+  padding: 10px 16px; border-radius: 12px; background: var(--panel); color: var(--link);
+}
+.skip-link:not(:focus-visible) { clip-path: inset(50%); pointer-events: none; }
+#main-panel { scroll-margin-top: calc(8.5rem + env(safe-area-inset-top)); }
 .toolbar {
   position: sticky; top: 0; z-index: 4;
   padding-top: env(safe-area-inset-top);
@@ -137,13 +146,13 @@ button:disabled { opacity: .6; cursor: default; }
 .heading { min-height: 44px; }
 .hint, #count, #date, .category, .score, .advice, .caution-text, footer, .empty { color: var(--muted); font-size: .875rem; }
 .empty { padding: 14px 0; line-height: 1.7; }
-footer { text-align: center; margin: 26px auto 0; font-size: .8rem; }
+footer { text-align: center; margin: 26px auto 0; font-size: .875rem; }
 #storage-warning { padding: 14px; color: var(--warn); background: var(--warn-bg); margin-bottom: 16px; border-radius: 12px; }
 
 /* Daily recommendation */
 .draw-card { background: linear-gradient(162deg, var(--sky), transparent 55%), var(--panel); padding: 22px 32px 30px; }
 #weather { padding: 0 12px; background: var(--panel); box-shadow: 0 1px 4px #17274212; border: 1px solid var(--line); border-radius: 28px; }
-#weather svg:first-child { color: #eb9300; }
+#weather svg:first-child { color: var(--link); }
 #weather svg:last-child { width: 15px; }
 #date { font-weight: 550; color: var(--secondary); }
 .result-wrap { text-align: center; padding: 20px 0 0; }
@@ -157,10 +166,11 @@ footer { text-align: center; margin: 26px auto 0; font-size: .8rem; }
 #result-sub { margin-top: 10px; color: var(--muted); font-size: .96rem; }
 .rolling { animation: pop .18s ease-in-out infinite alternate; }
 @keyframes pop { to { opacity: .45; transform: translateY(3px); } }
-.actions { display: flex; gap: 12px; margin-top: 26px; }
-.actions button { min-height: 54px; flex: 1; font-size: 1.06rem; gap: 9px; border-radius: 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.actions button { min-height: 54px; min-width: min(100%, 7em); flex: 1; font-size: 1.06rem; gap: 9px; border-radius: 15px; }
 .actions #confirm-choice { flex-grow: 1.45; }
 #notice { margin-top: 14px; color: var(--link); font-size: .9rem; text-align: center; }
+#notice button { color: inherit; }
 .result-item { display: flex; align-items: center; gap: 12px; min-height: 51px; }
 .result-item:first-child { margin-top: 16px; }
 .result-item + .result-item { border-top: 1px solid var(--line); }
@@ -209,7 +219,7 @@ summary { padding-top: 14px; min-height: 44px; font-size: .9rem; color: var(--mu
 .image-upload svg { width: 17px; }
 .image-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .warmth-label select { color: var(--secondary); min-width: 45px; padding: 0 6px; }
-#form-hint { margin-top: 15px; font-size: .8rem; }
+#form-hint { margin-top: 15px; font-size: .875rem; }
 .swipe-row.open .swipe-content { transform: translateX(-72px); }
 .swipe-row .delete-button { position: absolute; top: 0; bottom: 0; right: 0; width: 72px; color: white; background: #ce3031; border-radius: 0; touch-action: manipulation; }
 .swipe-row.open .delete-button { z-index: 1; }
@@ -219,14 +229,14 @@ summary { padding-top: 14px; min-height: 44px; font-size: .9rem; color: var(--mu
 dialog { color: inherit; width: min(450px, calc(100% - 32px)); max-height: 86dvh; box-shadow: 0 16px 64px #10213b30; }
 dialog::backdrop { background: #101d3866; }
 dialog .heading { margin-bottom: 10px; }
-dialog [data-close] { width: 44px; margin-right: -8px; }
+dialog .heading [data-close] { width: 44px; margin-right: -8px; }
 dialog p { margin: 7px 0; }
 #weather-info, .record-title { color: var(--secondary); }
 form > label, .pair label { display: grid; gap: 5px; color: var(--muted); font-size: .9rem; margin: 12px 0; }
 form input, form select { font-size: 1rem; color: var(--ink); }
 .pair, .checks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 12px; }
 .checks label { display: flex; align-items: center; gap: 6px; font-size: .92rem; min-height: 44px; }
-.checks input { min-height: 0; margin: 0; width: 18px; height: 18px; accent-color: var(--blue); }
+.checks input { min-height: 0; margin: 0; width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--blue); }
 #locate { color: var(--link); }
 #form-error { color: var(--red); }
 
@@ -252,7 +262,7 @@ form input, form select { font-size: 1rem; color: var(--ink); }
   .actions { gap: 8px; margin-top: 19px; }
   .actions button { min-height: 49px; padding-inline: 10px; font-size: 1rem; }
   .result-item { gap: 7px; min-height: 46px; font-size: .94rem; }
-  .category { width: 62px; font-size: .8rem; }
+  .category { width: 62px; font-size: .875rem; }
   .swap { padding: 0 3px; }
   .assessment { font-size: .86rem; padding-inline: 10px; }
   .hint, .empty, #date, #weather { font-size: .83rem; }
@@ -276,6 +286,7 @@ form input, form select { font-size: 1rem; color: var(--ink); }
 </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-panel">跳到主要内容</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="fork" viewBox="0 0 24 24"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m12 0V3q-5 2-5 11h5"/></symbol>
     <symbol id="shirt" viewBox="0 0 24 24"><path d="M9 3 2 6l2 6 3-1v10h10V11l3 1 2-6-7-3a3 3 0 0 1-6 0Z"/></symbol>
@@ -487,7 +498,7 @@ form input, form select { font-size: 1rem; color: var(--ink); }
       <button class="evening-link"><svg><use href="#shirt"/></svg>今天这套穿着怎么样？<strong>记录体感</strong></button>
       <button id="skip" aria-label="今天不再提醒"><svg><use href="#close"/></svg></button>
     </aside>
-    <div id="main-panel" role="tabpanel" aria-labelledby="tab-food" class="layout">
+    <div id="main-panel" role="tabpanel" aria-labelledby="tab-food" tabindex="-1" class="layout">
       <div class="primary-column">
         <section class="card draw-card" aria-label="今日推荐">
           <div class="meta">
@@ -540,7 +551,10 @@ form input, form select { font-size: 1rem; color: var(--ink); }
         <label>气温 °C<input id="temperature" type="number" min="-90" max="60" step="0.1" placeholder="例如 24" required></label>
         <label>天气<select id="weather-condition"><option value="unknown">未选择</option><option value="sunny">晴</option><option value="cloudy">多云</option><option value="rain">雨</option><option value="snow">雪</option><option value="wind">风大</option></select></label>
       </div>
-      <button class="primary">应用天气</button>
+      <div class="pair form-actions">
+        <button type="button" data-close>取消</button>
+        <button type="submit" class="primary">应用天气</button>
+      </div>
     </form>
     <button id="locate" class="plain wide">使用当前位置获取天气</button>
     <p class="hint">定位仅用于向 Open-Meteo 查询天气。也可以手动输入，不需要定位。</p>
@@ -566,7 +580,10 @@ form input, form select { font-size: 1rem; color: var(--ink); }
         <label><input type="checkbox" id="food-hot">油腻 / 很烫</label>
       </div>
       <p id="form-error" role="alert"></p>
-      <button type="submit" class="primary">保存</button>
+      <div class="pair form-actions">
+        <button type="button" data-close>取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
     </form>
   </dialog>
   <dialog id="records-dialog" aria-labelledby="records-title">
@@ -911,6 +928,15 @@ function button(label, className, onClick) {
 function notice(message) {
   $('notice').textContent = message;
 }
+function offerUndo(name, restore) {
+  const undo = button('撤销', 'plain', () => {
+    if (!restore()) return;
+    notice('');
+    render();
+  });
+  $('notice').replaceChildren('已删除 ' + name + ' · ', undo);
+  undo.focus();
+}
 function warnStorage(message) {
   $('storage-warning').hidden = !message;
   $('storage-warning').textContent = message;
@@ -1248,12 +1274,19 @@ function showRecords(id = null) {
     }
     content.append(button('删除这条选择', 'danger wide', () => {
       if (!window.confirm('删除这条记录和对应的评价？')) return;
-      if (update(copy => { copy[type].choices = copy[type].choices.filter(x => x.id !== id); })) {
-        if (confirmed[type] === id) confirmed[type] = null;
-        renderResult();
-        renderHistory();
-      }
+      const index = choices.indexOf(entry);
+      const wasConfirmed = confirmed[type] === id;
+      const deleted = update(copy => copy[type].choices.splice(index, 1));
       dialog.close();
+      if (!deleted) return;
+      if (wasConfirmed) confirmed[type] = null;
+      renderResult();
+      renderHistory();
+      offerUndo(choiceName(entry), () => {
+        if (!update(copy => copy[type].choices.splice(index, 0, entry))) return false;
+        if (wasConfirmed) confirmed[type] = id;
+        return true;
+      });
     }));
   }
   if (!dialog.open) dialog.showModal();
@@ -1330,12 +1363,19 @@ function syncSelection() {
     selectItems([]);
   } else selection[type] = items;
 }
-function deleteOption(index, name) {
-  state[type].options.splice(index, 1);
+function deleteOption(index) {
+  const [item] = state[type].options.splice(index, 1);
+  const previousSelection = selection[type], previousChoice = confirmed[type];
   syncSelection();
-  const ok = save(state, '已在本页删除，但保存失败，刷新后可能恢复。');
+  save(state, '已在本页删除，但保存失败，刷新后可能恢复。');
   render();
-  if (ok) notice('已删除' + name);
+  offerUndo(item.name, () => {
+    if (!update(copy => copy[type].options.splice(index, 0, item))) return false;
+    selection[type] = previousSelection;
+    confirmed[type] = previousChoice;
+    syncSelection();
+    return true;
+  });
 }
 function optionRow(item, index) {
   const li = el('li', 'swipe-row'), content = el('div', 'swipe-content');
@@ -1347,7 +1387,7 @@ function optionRow(item, index) {
   content.append(thumbnail, el('span', 'name', item.name));
   if (managing) {
     content.append(button('编辑', 'plain', () => openEditor(item)),
-      button('删除', 'danger', () => deleteOption(index, item.name)));
+      button('删除', 'danger', () => deleteOption(index)));
     li.append(content);
     return li;
   }
@@ -1384,7 +1424,7 @@ function optionRow(item, index) {
   const doDelete = () => {
     if (deleteDone) return;
     deleteDone = true;
-    deleteOption(index, item.name);
+    deleteOption(index);
   };
   del.addEventListener('click', doDelete);
   li.append(del, content);
@@ -1606,7 +1646,7 @@ function applyWeather(observation, source) {
   $('weather-status').textContent = summary;
   $('weather').setAttribute('aria-label', '设置天气，当前 ' + summary);
   $('weather-info').textContent = source + ' · ' + summary;
-  notice('');
+  if (!$('notice').querySelector('button')) notice('');
   renderResult();
 }
 $('weather').addEventListener('click', () => {
@@ -1622,12 +1662,19 @@ $('temperature-form').addEventListener('submit', event => {
   applyWeather({temperature: value, condition: $('weather-condition').value}, '手动设置');
   $('weather-dialog').close();
 });
+function setWeatherBusy(busy) {
+  const control = $('weather');
+  control.setAttribute('aria-busy', String(busy));
+  control.disabled = busy;
+}
 function getWeather() {
   const token = ++locationRequest;
+  setWeatherBusy(true);
   $('weather-info').textContent = '正在获取当地天气…';
   if (!weather) $('weather-status').textContent = '获取天气…';
   function fallback() {
     if (token !== locationRequest) return;
+    setWeatherBusy(false);
     if (!weather) $('weather-status').textContent = '设置天气';
     $('weather-info').textContent = '暂时无法定位或获取天气，可以手动输入。';
   }
@@ -1658,6 +1705,7 @@ function getWeather() {
       const f = flags(observation);
       observation.condition = f.snow ? 'snow' : f.rain ? 'rain' : f.wind ? 'wind' : 'unknown';
       applyWeather(observation, 'Open-Meteo');
+      setWeatherBusy(false);
       if ($('weather-dialog').open && document.activeElement === $('locate')) $('weather-dialog').close();
     } catch (_) { fallback(); }
     finally { clearTimeout(timeout); }

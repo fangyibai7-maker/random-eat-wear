@@ -1,30 +1,58 @@
-# 今天选什么 · random-eat-wear
+# What to Eat / Wear Today · random-eat-wear
 
-[在线体验](https://fangyibai7-maker.github.io/random-eat-wear/) · [独立单文件版](https://fangyibai7-maker.github.io/random-eat-wear/single-file.html) · [English](#how-it-works)
+[Live demo](https://fangyibai7-maker.github.io/random-eat-wear/) · [Offline single-file build](https://fangyibai7-maker.github.io/random-eat-wear/single-file.html)
 
-**选一顿饭，搭一身衣服。** 先按天气筛选，再从合适的结果中随机挑选。所有推荐都在浏览器内计算，无需账号、后端或模型密钥。
+**Pick a meal. Put together an outfit.** The picker filters by the
+weather first, then draws at random from what fits. Everything is
+computed in the browser — no account, no backend, no API key.
 
-## 4.0 版怎么用
+## How to use
 
-1. 点右上角的天气按钮手动输入气温，或允许定位获取当地天气。没有天气也能抽选。
-2. 在「吃什么」或「穿什么」里抽选。可以换一道菜、换一件衣服，或者重抽整套。
-3. 点「就吃这个」或「就穿这套」记下实际选择。近 72 小时选过的菜品或单品会降低抽中概率。单纯重抽只会更新「最近抽过」。
-4. 在结果下方或「最近的选择」中评价。再点已选评价可以撤回。点「我的偏好」查看口味、体感调整和清除评价。
-5. 当天 18:00 后，若最近确认的穿搭还没评价，打开或回到页面时会在页内提醒一次。页面关闭时不会推送通知。
+1. Tap the weather button and enter the temperature by hand, or allow
+   location access to fetch local weather. Drawing works without
+   weather too.
+2. Draw in **Eat** or **Wear**. Swap one dish or one garment, or redraw
+   the whole outfit.
+3. Tap **Just eat this** or **Just wear this** to record the choice you
+   actually went with. Dishes and garments confirmed in the last
+   72 hours become less likely to be drawn again. Merely redrawing
+   only updates "Recently drawn".
+4. Rate the result below it, or later under **Recent choices**. Tap a
+   rating again to retract it. **My Preferences** shows your food
+   tastes, your comfort adjustment, and a way to clear all ratings.
+5. After 18:00, if today's confirmed outfit still has no rating,
+   opening or returning to the page shows a one-time, in-page reminder.
+   The page never sends push notifications.
 
-### 试试「一键优化」
+### Try one-tap optimize
 
-在「穿什么」里手动设为 2°C，使用默认衣柜搭一套，再把气温改为 28°C。新建议会列出具体要换的单品和保暖分变化。确认优化之前，原搭配保持不变。也可以从选择记录点「按今天的天气试穿」，前提是原单品还在衣柜里。
+In **Wear**, set the temperature to 2°C, draw an outfit from the
+default wardrobe, then change the temperature to 28°C. The new
+suggestion lists exactly which pieces to change and how the warmth
+score moves. The original outfit stays put until you confirm the
+optimization. From a saved choice you can also tap **Try on with
+today's weather**, as long as those pieces are still in your wardrobe.
 
-例如，灰色卫衣、米白衬衫、复古牛仔裤、短靴和白色双肩包共 12 分。28°C 时，去掉 3 分的卫衣就能进入建议范围，其余四件都保留。
+For example, a grey hoodie, cream shirt, retro jeans, ankle boots and
+a white backpack add up to 12 points. At 28°C, dropping the 3-point
+hoodie brings the outfit into the recommended range, and the other
+four pieces stay.
 
 ## How it works
 
-A dependency-free picker for meals and outfits. Open `index.html` in a modern browser, visit the [live app](https://fangyibai7-maker.github.io/random-eat-wear/), or download `single-file.html` and open it offline. Manual weather and local recommendations work offline. Automatic location usually requires HTTPS or localhost.
+A dependency-free picker for meals and outfits. Open `index.html` in a
+modern browser, visit the [live app](https://fangyibai7-maker.github.io/random-eat-wear/),
+or download `single-file.html` and open it offline. Manual weather and
+local recommendations work offline. Automatic location usually requires
+HTTPS or localhost.
 
 ### Outfits
 
-Each garment has a category, a warmth score of 1–5 and optional weather flags. Edit these under **管理 → 编辑**. The selector filters each category for rain, snow, wind, humidity, UV, heat and cold. It explains when a category has no suitable piece. At 25°C or warmer, an outfit with a top may omit outerwear.
+Each garment has a category, a warmth score of 1–5 and optional weather
+flags. Edit these under **Manage → Edit**. The selector filters each
+category for rain, snow, wind, humidity, UV, heat and cold. It explains
+when a category has no suitable piece. At 25°C or warmer, an outfit
+with a top may omit outerwear.
 
 | Temperature | Starting warmth range |
 | --- | --- |
@@ -33,22 +61,63 @@ Each garment has a category, a warmth score of 1–5 and optional weather flags.
 | 15°C to below 25°C | 8–14 |
 | 25°C and above | 5–10 |
 
-These scores are adjustable heuristics. A **有点冷** rating shifts the target up one point. **有点热** shifts it down one point. **刚刚好** keeps the current adjustment. The accumulated shift stays between −2 and +2. The app recalculates it from the retained feedback whenever a rating changes.
+These scores are adjustable heuristics. A **Too cold** rating shifts
+the target up one point. **Too hot** shifts it down one point.
+**Just right** keeps the current adjustment. The accumulated shift
+stays between −2 and +2. The app recalculates it from the retained
+feedback whenever a rating changes.
 
-The engine groups candidates by total warmth and the number of changed categories. Weighted sampling within each group avoids generating the full Cartesian product. It prefers the closest attainable range, then minimizes edits for **一键优化** or avoids the previous outfit on a redraw when possible. A piece worn *n* times in the last 72 hours has relative weight 1 / (1 + 2*n*). **换一件** keeps the other categories fixed.
+The engine groups candidates by total warmth and the number of changed
+categories. Weighted sampling within each group avoids generating the
+full Cartesian product. It prefers the closest attainable range, then
+minimizes edits for **one-tap optimize** or avoids the previous outfit
+on a redraw when possible. A piece worn *n* times in the last 72 hours
+has relative weight 1 / (1 + 2*n*). **Swap one item** keeps the other
+categories fixed.
 
 ### Food
 
-Cold weather filters out dishes tagged cold or iced, and hot weather filters out dishes tagged greasy or very hot. If no dish fits, the picker relaxes the filter and displays a warning. The latest rating for a dish sets its weight to 2 for **喜欢**, 1 for **一般**, or 0.5 for **不喜欢**. It is multiplied by 0.25 for a selection in the last 72 hours. Redrawing excludes the current dish if alternatives exist.
+Cold weather filters out dishes tagged cold or iced, and hot weather
+filters out dishes tagged greasy or very hot. If no dish fits, the
+picker relaxes the filter and displays a warning. The latest rating
+for a dish sets its weight to 2 for **Love it**, 1 for **Fine**, or
+0.5 for **Not for me**. It is multiplied by 0.25 for a selection in
+the last 72 hours. Redrawing excludes the current dish if alternatives
+exist.
 
-Use **添加** to add an item. Upload or replace dish photos with **配图**. They are compressed locally. Swipe left or focus a row and press Enter or Delete to reveal the delete action. Esc closes it. **管理** also supports editing, deleting and restoring the default list.
+Use **Add** to add an item. Upload or replace dish photos with the
+photo button. They are compressed locally. Swipe left, or focus a row
+and press Enter or Delete, to reveal the delete action. Esc closes it.
+A deleted item can be restored with **Undo**. **Manage** also supports
+editing, deleting and restoring the default list.
+
+### Accessibility
+
+Controls are at least 44 px, dialogs have a labelled Cancel button as
+well as a close button, and the draw card, lists and dialogs all work
+from the keyboard. The interface follows the system light/dark
+appearance and honours reduced motion and reduced transparency.
 
 ### Data and privacy
 
-- Lists, photos, five recent draws and up to 30 confirmed choices per tab live in `localStorage` under `random-eat-wear-v2`. A separate `-check-in` key stores the last evening reminder date. Choices store names, identifiers and relevant outfit attributes, temperature and ratings. Photos are kept only in the dish list.
-- Existing lists and draw history are preserved. Old draws do not count as confirmed choices. Confirming the same selection twice within five minutes reuses the last record. Removing a choice removes its feedback. Resetting a list replaces the items and their photos, but keeps the history.
-- Browser storage belongs to the current origin and browser profile. Downloads and the hosted site may have separate histories. Clearing site data removes saved choices. If storage is blocked, the page can still run in memory.
-- With permission, the browser sends coordinates to [Open-Meteo](https://open-meteo.com/) to fetch the weather. The app does not save coordinates or send your lists, photos or feedback to a server.
+- Lists, photos, five recent draws and up to 30 confirmed choices per
+  tab live in `localStorage` under `random-eat-wear-v2`. A separate
+  `-check-in` key stores the last evening reminder date. Choices store
+  names, identifiers and relevant outfit attributes, temperature and
+  ratings. Photos are kept only in the dish list.
+- Existing lists and draw history are preserved. Old draws do not count
+  as confirmed choices. Confirming the same selection twice within five
+  minutes reuses the last record. Removing a choice removes its
+  feedback. Resetting a list replaces the items and their photos, but
+  keeps the history.
+- Browser storage belongs to the current origin and browser profile.
+  Downloads and the hosted site may have separate histories. Clearing
+  site data removes saved choices. If storage is blocked, the page can
+  still run in memory.
+- With permission, the browser sends coordinates to
+  [Open-Meteo](https://open-meteo.com/) to fetch the weather. The app
+  does not save coordinates or send your lists, photos or feedback to
+  a server.
 
 ### Development
 
@@ -58,7 +127,8 @@ The site runs directly from the repository. To serve it locally:
 python -m http.server 3000
 ```
 
-Open http://localhost:3000. For tests and the offline build, use a current Node.js release. There are no npm packages to install.
+Open http://localhost:3000. For tests and the offline build, use a
+current Node.js release. There are no npm packages to install.
 
 ```sh
 node --test
@@ -75,7 +145,8 @@ node build.cjs --check
 | `tests/` | Node tests for the recommendation and preference logic |
 | `build.cjs` | Inlines scripts, CSS and illustrations into `single-file.html` |
 
-Regenerate and commit `single-file.html` with any change to the page or its runtime assets.
+Regenerate and commit `single-file.html` with any change to the page or
+its runtime assets.
 
 ## License
 

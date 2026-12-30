@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="按天气和个人偏好挑选美食和穿搭，记录体感，减少重复。">
-  <meta name="theme-color" content="#f5f7fc">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7fc">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10151f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%23235cea'/%3E%3Cg fill='white'%3E%3Ccircle cx='12' cy='12' r='3.6'/%3E%3Ccircle cx='22' cy='22' r='3.6'/%3E%3Ccircle cx='32' cy='32' r='3.6'/%3E%3C/g%3E%3C/svg%3E">
   <title>今天选什么</title>
   <link rel="stylesheet" href="style.css">
@@ -13,6 +14,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-panel">跳到主要内容</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="fork" viewBox="0 0 24 24"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m12 0V3q-5 2-5 11h5"/></symbol>
     <symbol id="shirt" viewBox="0 0 24 24"><path d="M9 3 2 6l2 6 3-1v10h10V11l3 1 2-6-7-3a3 3 0 0 1-6 0Z"/></symbol>
@@ -224,7 +226,7 @@
       <button class="evening-link"><svg><use href="#shirt"/></svg>今天这套穿着怎么样？<strong>记录体感</strong></button>
       <button id="skip" aria-label="今天不再提醒"><svg><use href="#close"/></svg></button>
     </aside>
-    <div id="main-panel" role="tabpanel" aria-labelledby="tab-food" class="layout">
+    <div id="main-panel" role="tabpanel" aria-labelledby="tab-food" tabindex="-1" class="layout">
       <div class="primary-column">
         <section class="card draw-card" aria-label="今日推荐">
           <div class="meta">
@@ -277,7 +279,10 @@
         <label>气温 °C<input id="temperature" type="number" min="-90" max="60" step="0.1" placeholder="例如 24" required></label>
         <label>天气<select id="weather-condition"><option value="unknown">未选择</option><option value="sunny">晴</option><option value="cloudy">多云</option><option value="rain">雨</option><option value="snow">雪</option><option value="wind">风大</option></select></label>
       </div>
-      <button class="primary">应用天气</button>
+      <div class="pair form-actions">
+        <button type="button" data-close>取消</button>
+        <button type="submit" class="primary">应用天气</button>
+      </div>
     </form>
     <button id="locate" class="plain wide">使用当前位置获取天气</button>
     <p class="hint">定位仅用于向 Open-Meteo 查询天气。也可以手动输入，不需要定位。</p>
@@ -303,7 +308,10 @@
         <label><input type="checkbox" id="food-hot">油腻 / 很烫</label>
       </div>
       <p id="form-error" role="alert"></p>
-      <button type="submit" class="primary">保存</button>
+      <div class="pair form-actions">
+        <button type="button" data-close>取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
     </form>
   </dialog>
   <dialog id="records-dialog" aria-labelledby="records-title">
