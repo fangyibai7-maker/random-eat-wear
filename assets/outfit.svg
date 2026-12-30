@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="shirt" d="M147 50c-18 9-44 12-60 24L48 135q17 19 50 26l12-26-8 67q72 22 151 1l-10-70 15 26q30-8 49-27l-39-56c-10-15-43-17-66-27Z"/>
+    <clipPath id="shape"><use href="#shirt"/></clipPath>
+  </defs>
+  <ellipse cx="184" cy="221" rx="100" ry="9" fill="#749fe1" opacity=".18"/>
+  <g stroke="#18375f" stroke-width="3.5">
+    <!-- Hanger -->
+    <path d="M163 20c-1-17 25-18 25-2 0 10-12 10-12 17v8" stroke-width="5"/>
+    <path fill="#ed9846" d="M91 85c-7 3-13-6-7-11l78-33q14-6 28 0l78 33c6 5 1 14-7 11l-85-32Z"/>
+    <path stroke="#ffc46c" d="m107 69 57-24m32 3 57 23"/>
+    <!-- Wide stripes follow the drape of the shirt -->
+    <use href="#shirt" fill="#fdfdff"/>
+    <g clip-path="url(#shape)" stroke="none">
+      <path fill="#235cea" d="M53 44q117 29 243-2v36Q178 103 53 80Zm-21 53q138 31 290-4v20Q180 148 32 117Zm-5 38q155 32 298-5v22Q184 188 27 155Zm60 46q94 22 177-2v22q-84 24-177 2Z"/>
+      <path stroke="#92c8ff" stroke-width="4" d="M62 89q119 25 230-4M42 126q144 33 274-6M82 171q90 23 192-4"/>
+      <path fill="#113f9b" opacity=".25" d="m81 169 20-43 2-32 10 42-9 38Zm31 42 6-49 11-20-7 51 13 25Zm125-88-11 48 11 37 21-1Zm14-42 1 36 23 41-30 15-4-47Z"/>
+    </g>
+    <use href="#shirt"/>
+    <path d="m110 135-3-19m136 17 2-17M90 76q15 8 14 26m159-26q-12 9-14 26" stroke-width="2.7"/>
+    <path d="M54 127q20 17 48 24m152-2q28-7 47-25m-195 68q72 20 143 1" stroke-width="2.2"/>
+    <!-- Collar -->
+    <path d="M144 49q30-9 62 0l-4 20-26 18-27-21Z" fill="#92c8ff"/>
+    <path fill="#fff" d="M168 77h15v32h-15z" stroke-width="2.5"/>
+    <circle cx="176" cy="97" r="2.4" fill="#18375f" stroke="none"/>
+    <path d="M149 47q10 18 27 29l-21 14-18-33Zm54 0q-8 17-27 29l21 14 19-33Z" fill="#fffefa"/>
+    <path stroke="#aac6ea" stroke-width="2.6" d="m144 60 12 22 11-7m40-14-11 21-10-7"/>
+    <!-- Shoulder bag -->
+    <path d="m116 61 10-4 114 113-10 8Z" fill="#ffb437"/>
+    <path d="m132 77 14 14" stroke="#ffdf7f" stroke-width="3"/>
+    <rect x="158" y="98" width="17" height="11" rx="2" fill="#ffe2a3" stroke-width="2.6" transform="rotate(45 166 104)"/>
+    <g transform="rotate(-12 235 174)">
+      <path d="M205 154v-11q0-6 6-6h49q7 0 7 6v11" stroke-width="6"/>
+      <path d="M205 154v-11q0-6 6-6h49q7 0 7 6v11" stroke="#ffb437" stroke-width="2.8"/>
+      <rect x="191" y="146" width="91" height="63" rx="15" fill="#ee8e27"/>
+      <rect x="191" y="146" width="82" height="63" rx="14" fill="#ffb437"/>
+      <path fill="#ffca53" d="M191 164v-8q0-12 12-12h58q12 0 12 12v8q-1 14-40 14-40 0-42-14Z"/>
+      <path d="M201 157q0-5 8-5h32" stroke="#ffe89b" stroke-width="4"/>
+      <rect x="225" y="169" width="15" height="17" rx="4" fill="#fff2ca" stroke-width="2.8"/>
+      <path d="M233 176v3m-34 8q0 11 11 12h41" stroke-width="2.4"/>
+    </g>
+  </g>
+  <path fill="#ffb437" d="M58 43q2 14 15 16-13 2-15 16-2-14-15-16 13-2 15-16Zm247 119q2 12 13 14-11 2-13 14-2-12-13-14 11-2 13-14Z"/>
+  <path fill="#3473ee" d="M292 43q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11ZM65 174q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11Z"/>
+  <circle cx="311" cy="81" r="4" fill="#92c8ff"/>
+  <circle cx="31" cy="105" r="3.5" fill="#3473ee"/>
+</svg>

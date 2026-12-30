@@ -1,67 +1,81 @@
-# random-eat-wear
+# 今天选什么 · random-eat-wear
 
-**Decide what to eat and what to wear — in one tap.**
+[在线体验](https://fangyibai7-maker.github.io/random-eat-wear/) · [独立单文件版](https://fangyibai7-maker.github.io/random-eat-wear/single-file.html) · [English](#how-it-works)
 
-A dependency-free web app that picks a meal and an outfit for you at random, then checks the outfit against today's weather. Built with plain HTML, CSS and JavaScript, styled to Apple's Human Interface Guidelines. No build step, no backend, no account.
+**选一顿饭，搭一身衣服。** 先按天气筛选，再从合适的结果中随机挑选。所有推荐都在浏览器内计算，无需账号、后端或模型密钥。
 
-**Live demo:** https://fangyibai7-maker.github.io/random-eat-wear/
+## 4.0 版怎么用
 
-## Features
+1. 点右上角的天气按钮手动输入气温，或允许定位获取当地天气。没有天气也能抽选。
+2. 在「吃什么」或「穿什么」里抽选。可以换一道菜、换一件衣服，或者重抽整套。
+3. 点「就吃这个」或「就穿这套」记下实际选择。近 72 小时选过的菜品或单品会降低抽中概率。单纯重抽只会更新「最近抽过」。
+4. 在结果下方或「最近的选择」中评价。再点已选评价可以撤回。点「我的偏好」查看口味、体感调整和清除评价。
+5. 当天 18:00 后，若最近确认的穿搭还没评价，打开或回到页面时会在页内提醒一次。页面关闭时不会推送通知。
 
-- **Two tabs, one decision.** Switch between food and outfits; tap the big button and watch the pick roll in like a draw.
-- **Your lists, your rules.** Add, remove and reset dishes and clothing items. Everything persists in your browser's local storage.
-- **Photos for dishes.** Upload a photo per dish; it is compressed in-browser (max 480 px, JPEG 0.65) and stored locally with the list.
-- **Outfits, built from pieces.** Clothing is managed as individual items by category — outerwear, top, bottoms/skirt, shoes, bag, other — and each draw assembles a full outfit from one item per category. Swap any single piece after the draw and the verdict updates instantly.
-- **Warmth rating.** Every item carries a 1–5 warmth rating. The app totals the outfit's warmth and compares it with today's temperature:
+### 试试「一键优化」
 
-  | Temperature | Suggested total warmth |
-  | --- | --- |
-  | Below 5 °C | 16–25 |
-  | 5 °C to below 15 °C | 12–18 |
-  | 15 °C to below 25 °C | 8–14 |
-  | 25 °C and above | 5–10 |
+在「穿什么」里手动设为 2°C，使用默认衣柜搭一套，再把气温改为 28°C。新建议会列出具体要换的单品和保暖分变化。确认优化之前，原搭配保持不变。也可以从选择记录点「按今天的天气试穿」，前提是原单品还在衣柜里。
 
-  Below the range reads "too cold", above it "too hot", inside it "just right".
-- **Weather-aware picks.** With your permission the app reads your location and fetches current conditions from [Open-Meteo](https://open-meteo.com/) — temperature, humidity, precipitation probability and amount, snowfall, wind speed and UV index. You can also enter the temperature and conditions manually. Draws then avoid items that don't fit the day: rain steers clear of light-coloured, easily dirtied pieces; snow requires waterproof, slip-resistant shoes and a waterproof outer layer; strong wind, high humidity, strong UV, heat and cold each apply their own filter. If a category has no suitable item, the filter relaxes for that category and says so.
-- **Weather advice, not just a verdict.** Hot sun brings a sunscreen reminder; wind and dry air suggest moisturising; rain and snow bring their own tips.
-- **Food follows the weather too.** Dishes can be flagged as cold/raw or iced, and as greasy or very hot. Cold days skip the first group, hot days skip the second.
-- **Swipe to delete.** Swipe a row left to reveal a red Delete button, per Apple's swipe-action pattern. Keyboard users can focus a row and press Enter or Delete to reveal it, Esc to dismiss.
-- **History.** Your last five picks are kept, per tab.
+例如，灰色卫衣、米白衬衫、复古牛仔裤、短靴和白色双肩包共 12 分。28°C 时，去掉 3 分的卫衣就能进入建议范围，其余四件都保留。
 
-## Getting started
+## How it works
 
-Open `index.html` directly in a browser, or serve the folder:
+A dependency-free picker for meals and outfits. Open `index.html` in a modern browser, visit the [live app](https://fangyibai7-maker.github.io/random-eat-wear/), or download `single-file.html` and open it offline. Manual weather and local recommendations work offline. Automatic location usually requires HTTPS or localhost.
+
+### Outfits
+
+Each garment has a category, a warmth score of 1–5 and optional weather flags. Edit these under **管理 → 编辑**. The selector filters each category for rain, snow, wind, humidity, UV, heat and cold. It explains when a category has no suitable piece. At 25°C or warmer, an outfit with a top may omit outerwear.
+
+| Temperature | Starting warmth range |
+| --- | --- |
+| Below 5°C | 16–25 |
+| 5°C to below 15°C | 12–18 |
+| 15°C to below 25°C | 8–14 |
+| 25°C and above | 5–10 |
+
+These scores are adjustable heuristics. A **有点冷** rating shifts the target up one point. **有点热** shifts it down one point. **刚刚好** keeps the current adjustment. The accumulated shift stays between −2 and +2. The app recalculates it from the retained feedback whenever a rating changes.
+
+The engine groups candidates by total warmth and the number of changed categories. Weighted sampling within each group avoids generating the full Cartesian product. It prefers the closest attainable range, then minimizes edits for **一键优化** or avoids the previous outfit on a redraw when possible. A piece worn *n* times in the last 72 hours has relative weight 1 / (1 + 2*n*). **换一件** keeps the other categories fixed.
+
+### Food
+
+Cold weather filters out dishes tagged cold or iced, and hot weather filters out dishes tagged greasy or very hot. If no dish fits, the picker relaxes the filter and displays a warning. The latest rating for a dish sets its weight to 2 for **喜欢**, 1 for **一般**, or 0.5 for **不喜欢**. It is multiplied by 0.25 for a selection in the last 72 hours. Redrawing excludes the current dish if alternatives exist.
+
+Use **添加** to add an item. Upload or replace dish photos with **配图**. They are compressed locally. Swipe left or focus a row and press Enter or Delete to reveal the delete action. Esc closes it. **管理** also supports editing, deleting and restoring the default list.
+
+### Data and privacy
+
+- Lists, photos, five recent draws and up to 30 confirmed choices per tab live in `localStorage` under `random-eat-wear-v2`. A separate `-check-in` key stores the last evening reminder date. Choices store names, identifiers and relevant outfit attributes, temperature and ratings. Photos are kept only in the dish list.
+- Existing lists and draw history are preserved. Old draws do not count as confirmed choices. Confirming the same selection twice within five minutes reuses the last record. Removing a choice removes its feedback. Resetting a list replaces the items and their photos, but keeps the history.
+- Browser storage belongs to the current origin and browser profile. Downloads and the hosted site may have separate histories. Clearing site data removes saved choices. If storage is blocked, the page can still run in memory.
+- With permission, the browser sends coordinates to [Open-Meteo](https://open-meteo.com/) to fetch the weather. The app does not save coordinates or send your lists, photos or feedback to a server.
+
+### Development
+
+The site runs directly from the repository. To serve it locally:
 
 ```sh
-python3 -m http.server 3000
-# then visit http://localhost:3000
+python -m http.server 3000
 ```
 
-`single-file.html` is a self-contained build of the same app (CSS and JS inlined, script at the end of `<body>`) — handy for sharing as one file.
+Open http://localhost:3000. For tests and the offline build, use a current Node.js release. There are no npm packages to install.
 
-## Project structure
-
-```
-index.html        Markup and layout
-style.css         Styling, Apple HIG tokens, light/dark via color-scheme
-app.js            All application logic (state, storage, weather, draw, gestures)
-single-file.html  Standalone build, regenerated after every change
+```sh
+node --test
+node build.cjs
+node build.cjs --check
 ```
 
-No frameworks, no dependencies, no bundler. The app runs entirely in the browser.
+| File | Role |
+| --- | --- |
+| `index.html`, `style.css`, `assets/` | Responsive UI, native dialogs, original SVG art, dark mode and reduced motion |
+| `app.js` | Collection management, weather, storage, history and feedback UI |
+| `recommend.js` | Whole-outfit selection, single-item swaps and minimum-change optimization |
+| `preferences.js` | Stable IDs, confirmations, ratings, recent-use weighting and food selection |
+| `tests/` | Node tests for the recommendation and preference logic |
+| `build.cjs` | Inlines scripts, CSS and illustrations into `single-file.html` |
 
-## Data and privacy
-
-- All lists, photos and history live in your browser's `localStorage` under the key `random-eat-wear-v2`. Nothing is uploaded anywhere.
-- Location is used only to fetch the weather for the current session; it is never stored or sent to any server other than Open-Meteo.
-- Clearing site data erases your lists. In some in-app browsers local storage is unavailable; the app then says so once and keeps working in memory for that session.
-- Upgrading from v1 migrates your old lists automatically and leaves the old data untouched.
-
-## Design notes
-
-- System font stack and semantic colours; follows the system light/dark appearance.
-- Segmented control for the two tabs, grouped lists, prominent draw button, glass toolbar.
-- Minimum 44 px touch targets; draw results announced via `aria-live`; reduced-motion and reduced-transparency preferences respected.
+Regenerate and commit `single-file.html` with any change to the page or its runtime assets.
 
 ## License
 

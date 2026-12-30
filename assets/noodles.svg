@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="177" cy="216" rx="108" ry="10" fill="#749fe1" opacity=".19"/>
+  <g stroke="#18375f" stroke-width="3.3">
+    <!-- Porcelain, foot and rim -->
+    <path fill="#cce9ff" d="M132 194v16c0 14 90 14 90 0v-16z"/>
+    <path fill="#fffefa" d="M58 108c6 60 51 98 119 98s113-38 119-98Z"/>
+    <path fill="#c5e4ff" stroke="none" d="M65 120c11 55 56 84 112 84 41 0 74-13 96-41-26 23-57 31-87 31-49 0-78-20-90-62Z"/>
+    <path stroke="#235cea" stroke-width="6" d="M64 131c37 42 189 42 226 0"/>
+    <path stroke="#235cea" stroke-width="3.5" d="M80 160c42 38 152 38 194 0"/>
+    <path fill="#235cea" stroke="none" d="m72 144 16 9-6 4Zm23 12 21 6-10 9Zm31 8 22 3-8 13Zm40 4h22l-11 14Zm40-1 22-3-14 16Zm32-5 21-6-11 15Zm28-9 16-9-10 13Z"/>
+    <ellipse cx="177" cy="108" rx="119" ry="39" fill="#fff"/>
+    <ellipse cx="177" cy="109" rx="110" ry="31" stroke-width="2.5" fill="#93cbff"/>
+    <path fill="#ed843b" stroke="none" d="M69 112c22-33 192-34 216 0-19 36-197 36-216 0"/>
+    <!-- Toasted seaweed -->
+    <path d="m81 102-7-42 36-9 15 48" fill="#1d5260"/>
+    <path d="m103 99 1-51 35 4-3 42" fill="#286265"/>
+    <path d="m83 68 3 14m6-17 2 12m18-20-1 7m3 6v8m13-17-2 16" stroke-width="3" stroke="#5a9c8c"/>
+    <!-- Noodles, curled on the surface -->
+    <path fill="#ffd876" stroke="#a7512b" stroke-width="2.7" d="M106 116q11-16 31-16c8-13 23-17 36-12 15-14 39-6 43 3q21-4 35 16c22 22-43 25-75 25-34 1-77-1-70-16Z"/>
+    <path d="M115 116c25-10 43 14 66-2s45 12 64-2m-111-7c21-8 36 15 59-3s34 8 48 3m-84 21c44 5 31-13 69-3" stroke="#cb7026" stroke-width="3.2"/>
+    <!-- Egg -->
+    <g transform="rotate(-19 114 104)">
+      <path fill="#fff8db" d="M80 102c1-18 23-27 38-24 19 3 36 20 29 35-8 19-68 17-67-11Z"/>
+      <ellipse cx="114" cy="104" rx="18" ry="14" stroke="#c8641b" stroke-width="2.6" fill="#ffae29"/>
+      <path d="M103 101q3-5 9-5" stroke="#ffe273" stroke-width="4"/>
+    </g>
+    <!-- Scallions and naruto -->
+    <path fill="#64bf77" stroke="#205958" stroke-width="2.4" d="m135 84 14-7 4 8-14 6Zm5 14 12-4 2 7-12 4Zm6 23 11-6 4 7-11 5Zm42 6 13-7 4 7-13 5Zm14-39 4-9 12 5-4 8Zm48 7 9-5 4 7-9 4Z"/>
+    <path fill="#fff9ea" stroke-width="2.7" d="M213 109q-3-8 5-10-1-9 10-8 6-8 13-1 9-5 13 4 10-1 9 8 10 3 4 10 2 8-8 9-6 8-14 3-6 8-13 1-9 3-12-6-10-2-7-10Z"/>
+    <path d="M227 114c-14-18 26-23 28-6 2 15-29 10-18-1q4-3 7 1" stroke="#fa8180" stroke-width="4"/>
+    <!-- Chopsticks and lifted strands -->
+    <path d="M144 54 310 8q7-1 7 8L145 59Z" fill="#ec9549"/>
+    <path d="M145 72 327 25q7 0 6 9L146 77Z" fill="#ffbf68"/>
+    <path stroke="#a7512b" stroke-width="2.7" fill="#ffcf56" d="M159 69q-7-21 7-22 2-5 10-2 6-6 12-1 11-1 10 12-6 22 3 37c6 14-6 20-11 18-12-3-19 4-32-5-10-9 6-19 1-37Z"/>
+    <path stroke="#bf6326" stroke-width="2.8" d="M167 50c-6 15 8 25-1 39q-4 9 2 13m7-54c-8 18 10 22 0 43q-4 8 5 15m4-60c-7 16 8 22 1 43q-3 10 3 13"/>
+    <path stroke="#fff19a" stroke-width="3" d="M162 53v8m10-6v7m9-9v7m10-10v9m2 29 2 8"/>
+  </g>
+  <path d="M147 41c7-10-11-13-3-26m-22 23c-8-7 3-9-2-17m63 11c10-9-7-11 2-21" stroke="#82b8f3" stroke-width="4.2"/>
+  <path fill="#ffb437" d="M39 58q2 13 14 15-12 2-14 15-2-13-14-15 12-2 14-15Zm263 98q2 12 13 14-11 2-13 14-2-12-13-14 11-2 13-14Z"/>
+  <path fill="#3473ee" d="M322 81q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10ZM49 145q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Z"/>
+  <circle cx="337" cy="121" r="3.5" fill="#92c8ff"/>
+  <circle cx="66" cy="41" r="3.5" fill="#3473ee"/>
+</svg>
